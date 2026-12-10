@@ -49,11 +49,13 @@ import { StreamUiHandler } from "./modules/stream/stream-ui";
 import { TrueAchievements } from "./utils/true-achievements";
 import { localRedirect } from "./modules/ui/ui";
 import { handleDeepLink } from "./utils/deep-link";
+import { EsmPatcher } from "./modules/patcher/esm-patcher";
+import { IS_PLAY_XBOX_COM, isCloudStreamPage, isRemotePlayStreamPage } from "./utils/site";
 
 SettingsManager.getInstance();
 
 // Handle login page
-if (window.location.pathname.includes('/auth/msa')) {
+if (!IS_PLAY_XBOX_COM && window.location.pathname.includes('/auth/msa')) {
     const nativePushState = window.history['pushState'];
     window.history['pushState'] = function(...args: any[]) {
         const url = args[2];
@@ -150,7 +152,11 @@ if (isFullVersion() && BX_FLAGS.SafariWorkaround && document.readyState !== 'loa
 }
 
 // Make sure it only run on /play
-if (!window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) {
+if (IS_PLAY_XBOX_COM) {
+    if (window.top !== window) {
+        throw new Error('[Better xCloud] Not top frame');
+    }
+} else if (!window.location.pathname.match(/^\/[a-zA-Z]{2}-[a-zA-Z]{2}\/play/)) {
     throw new Error('[Better xCloud] Not xCloud page');
 }
 
@@ -169,6 +175,12 @@ window.addEventListener('load', e => {
 
 document.addEventListener('readystatechange', e => {
     if (document.readyState !== 'interactive') {
+        return;
+    }
+
+    if (IS_PLAY_XBOX_COM) {
+        HeaderSection.getInstance().watchPlayXboxHeader();
+        preloadFonts();
         return;
     }
 
@@ -222,7 +234,7 @@ BxEventBus.Script.on('ui.header.rendered', () => {
 
 BxEventBus.Stream.on('state.loading', () => {
     // Get title ID for screenshot's name
-    if (window.location.pathname.includes('/launch/') && STATES.currentStream.titleInfo) {
+    if (isCloudStreamPage() && STATES.currentStream.titleInfo) {
         STATES.currentStream.titleSlug = productTitleToSlug(STATES.currentStream.titleInfo.product.title);
     } else {
         STATES.currentStream.titleSlug = 'remote-play';
@@ -342,7 +354,7 @@ BxEventBus.Stream.on('dataChannelCreated', payload => {
         let newId: number = parseInt(json.titleid, 16);
 
         // Get titleSlug for Remote Play
-        if (window.location.pathname.includes('/play/consoles/launch/')) {
+        if (isRemotePlayStreamPage()) {
             currentStream.titleSlug = 'remote-play';
             if (json.focused) {
                 const productTitle = await XboxApi.getProductTitle(newId);
@@ -426,6 +438,18 @@ function main() {
 
     StreamSettings.setup();
 
+    // Has to run before the page starts loading its modules
+    if (isFullVersion() && IS_PLAY_XBOX_COM) {
+        if (EsmPatcher.isSupported()) {
+            EsmPatcher.init();
+        } else {
+            BxLogger.warning('EsmPatcher', 'Not supported, CSP is not relaxed');
+            window.addEventListener('DOMContentLoaded', () => {
+                Toast.show(t('play-xbox-com-patching-unavailable'), '', { instant: true });
+            }, { once: true });
+        }
+    }
+
     // Monkey patches
     patchRtcPeerConnection();
     patchRtcCodecs();
@@ -458,7 +482,9 @@ function main() {
         // Check for Update
         BX_FLAGS.CheckForUpdate && checkForUpdate();
 
-        Patcher.init();
+        if (!IS_PLAY_XBOX_COM) {
+            Patcher.init();
+        }
         disablePwa();
 
         if (getGlobalPref(GlobalPref.TOUCH_CONTROLLER_MODE) === TouchControllerMode.ALL) {

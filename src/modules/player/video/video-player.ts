@@ -4,6 +4,7 @@ import { StreamPlayerType, StreamVideoProcessing } from "@/enums/pref-values";
 import { GlobalPref } from "@/enums/pref-keys";
 import { getGlobalPref } from "@/utils/pref-utils";
 import { ScreenshotManager } from "@/utils/screenshot-manager";
+import { appendToDocumentRoot } from "@/utils/site";
 
 export class VideoPlayer extends BaseStreamPlayer {
     private $videoCss!: HTMLStyleElement;
@@ -39,7 +40,7 @@ export class VideoPlayer extends BaseStreamPlayer {
 
         const $fragment = document.createDocumentFragment();
         $fragment.append(this.$videoCss, $svg);
-        document.documentElement.appendChild($fragment);
+        appendToDocumentRoot($fragment);
     }
 
     protected setupRendering(): void {}

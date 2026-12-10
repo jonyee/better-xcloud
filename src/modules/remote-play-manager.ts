@@ -9,6 +9,7 @@ import { GlobalPref } from "@/enums/pref-keys";
 import { getGlobalPref, setGlobalPref } from "@/utils/pref-utils";
 import { RemotePlayDialog } from "./ui/dialog/remote-play-dialog";
 import { BlockFeature } from "@/enums/pref-values";
+import { getRemotePlayStreamPath } from "@/utils/site";
 
 export const enum RemotePlayConsoleState {
     ON = 'On',
@@ -223,7 +224,7 @@ export class RemotePlayManager {
             setGlobalPref(GlobalPref.REMOTE_PLAY_STREAM_RESOLUTION, resolution, 'ui');
         }
 
-        localRedirect('/consoles/launch/' + serverId);
+        localRedirect(getRemotePlayStreamPath(serverId));
     }
 
     togglePopup(force = null) {

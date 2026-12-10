@@ -14,6 +14,7 @@ import { BxEventBus } from "./bx-event-bus";
 import { FeatureGates } from "./feature-gates";
 import { getGlobalPref } from "./pref-utils";
 import { LocalCoOpManager } from "./local-co-op-manager";
+import { isRemotePlayStreamPage } from "./site";
 
 export enum SupportedInputType {
     CONTROLLER = 'Controller',
@@ -27,6 +28,8 @@ export type SupportedInputTypeValue = (typeof SupportedInputType)[keyof typeof S
 
 export const BxExposed = {
     getTitleInfo: () => STATES.currentStream.titleInfo,
+
+    isRemotePlayStreamPage: () => isRemotePlayStreamPage(),
 
     modifyPreloadedState: isFullVersion() && ((state: any) => {
         let LOG_TAG = 'PreloadState';

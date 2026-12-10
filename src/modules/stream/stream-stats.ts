@@ -7,6 +7,7 @@ import { BxLogger } from "@/utils/bx-logger"
 import { StreamStat } from "@/enums/pref-values"
 import { BxEventBus } from "@/utils/bx-event-bus"
 import { getStreamPref } from "@/utils/pref-utils";
+import { appendToDocumentRoot } from "@/utils/site";
 
 
 export class StreamStats {
@@ -218,7 +219,7 @@ export class StreamStats {
         }
 
         this.refreshStyles();
-        document.documentElement.appendChild(this.$container);
+        appendToDocumentRoot(this.$container);
     }
 
     static setupEvents() {

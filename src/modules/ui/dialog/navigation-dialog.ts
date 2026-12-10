@@ -8,6 +8,7 @@ import { BxLogger } from "@/utils/bx-logger";
 import { calculateSelectBoxes, CE, isElementVisible } from "@/utils/html";
 import { setNearby } from "@/utils/navigation-utils";
 import { BxNumberStepper } from "@/web-components/bx-number-stepper";
+import { appendToDocumentRoot } from "@/utils/site";
 
 export enum NavigationDirection {
     UP = 1,
@@ -166,10 +167,10 @@ export class NavigationDialogManager {
             this.dialog?.isCancellable() && this.hide();
         });
 
-        document.documentElement.appendChild(this.$overlay);
+        appendToDocumentRoot(this.$overlay);
 
         this.$container = CE('div', { class: 'bx-navigation-dialog bx-gone' });
-        document.documentElement.appendChild(this.$container);
+        appendToDocumentRoot(this.$container);
 
         // Hide dialog when the Guide menu is shown
         window.addEventListener(BxEvent.XCLOUD_GUIDE_MENU_SHOWN, e => this.hide());

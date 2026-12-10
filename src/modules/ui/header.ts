@@ -13,6 +13,7 @@ import { BxLogger } from "@/utils/bx-logger";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { BlockFeature } from "@/enums/pref-values";
 import { Toast } from "@/utils/toast";
+import { isDocumentHydrated, onDocumentHydrated } from "@/utils/site";
 
 export class HeaderSection {
     private static instance: HeaderSection;
@@ -22,6 +23,7 @@ export class HeaderSection {
     private $btnRemotePlay: HTMLElement | null;
     private $btnSettings: HTMLElement;
     private $buttonsWrapper: HTMLElement;
+    private playXboxObserver?: MutationObserver;
 
     constructor() {
         BxLogger.info(this.LOG_TAG, 'constructor()');
@@ -98,5 +100,57 @@ export class HeaderSection {
 
     showRemotePlayButton() {
         this.$btnRemotePlay?.classList.remove('bx-gone');
+    }
+
+    // play.xbox.com: add the Settings button next to the Profile button in the navigation bar
+    watchPlayXboxHeader() {
+        if (this.playXboxObserver) {
+            return;
+        }
+
+        // play.xbox.com has its own Remote Play page
+        this.$btnRemotePlay?.remove();
+        this.$buttonsWrapper.classList.add('bx-play-xbox-header', 'no-drag-region');
+        this.$btnSettings.classList.remove('bx-gone');
+
+        const $wrapper = this.$buttonsWrapper;
+        const isFloating = () => $wrapper.classList.contains('bx-play-xbox-floating');
+
+        let scheduled = false;
+        const attach = () => {
+            scheduled = false;
+            if (($wrapper.isConnected && !isFloating()) || !isDocumentHydrated()) {
+                return;
+            }
+
+            // Top navigation bar, or the title bar in the layout with the side Dock.
+            // Prefer placing it before the Profile button.
+            let $anchor: Element | null | undefined;
+            for (const name of ['me', 'controller', 'remoteplay']) {
+                $anchor = document.getElementById(`nav-${name}`)?.parentElement
+                    || document.getElementById(`title-bar-${name}`)?.closest('.no-drag-region');
+                if ($anchor) {
+                    break;
+                }
+            }
+
+            if ($anchor?.parentElement) {
+                $wrapper.classList.remove('bx-play-xbox-floating');
+                $anchor.parentElement.insertBefore($wrapper, $anchor);
+            } else if (!$wrapper.isConnected) {
+                // Layouts without the top navigation bar: show a floating button instead
+                $wrapper.classList.add('bx-play-xbox-floating');
+                document.documentElement.appendChild($wrapper);
+            }
+        };
+
+        this.playXboxObserver = new MutationObserver(() => {
+            if (!scheduled && (!$wrapper.isConnected || isFloating())) {
+                scheduled = true;
+                window.requestAnimationFrame(attach);
+            }
+        });
+        this.playXboxObserver.observe(document.body, { childList: true, subtree: true });
+        onDocumentHydrated(attach);
     }
 }

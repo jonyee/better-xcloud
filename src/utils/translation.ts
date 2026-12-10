@@ -229,6 +229,7 @@ const Texts = {
     "opacity": "Opacity",
     "other": "Other",
     "performance": "Performance",
+    "play-xbox-com-patching-unavailable": "Some features are unavailable on play.xbox.com. Use the Better xCloud browser extension.",
     "playing": "Playing",
     "playtime": "Playtime",
     "poland": "Poland",

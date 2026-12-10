@@ -6,7 +6,7 @@ build_all () {
 
     # Build all variants
     bun build.ts --version $1 --variant full --pretty
-    bun build.ts --version $1 --variant full --meta
+    bun build.ts --version $1 --variant full --meta --extension
     # bun build.ts --version $1 --variant lite
 
     # Wait for key

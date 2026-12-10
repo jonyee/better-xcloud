@@ -7,6 +7,7 @@ import { BxEventBus } from "@/utils/bx-event-bus";
 import { getGlobalPref } from "@/utils/pref-utils";
 import { UiLayout } from "@/enums/pref-values";
 import { GlobalPref } from "@/enums/pref-keys";
+import { getHomeUrl } from "@/utils/site";
 
 export enum GuideMenuTab {
     HOME = 'home',
@@ -90,7 +91,7 @@ export class GuideMenu {
                     // Close all xCloud's dialogs
                     this.closeGuideMenu();
 
-                    confirm(t('back-to-home-confirm')) && (window.location.href = window.location.href.substring(0, 31));
+                    confirm(t('back-to-home-confirm')) && (window.location.href = getHomeUrl());
                 },
                 attributes: {
                     'data-state': 'playing',

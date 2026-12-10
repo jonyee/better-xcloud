@@ -26,7 +26,7 @@ type PatchFunction = (str: string) => string | false;
 
 const LOG_TAG = 'Patcher';
 
-const PATCHES = {
+export const PATCHES = {
     // Disable ApplicationInsights.track() function
     disableAiTrack(str: string) {
         let text = '.track=function(';

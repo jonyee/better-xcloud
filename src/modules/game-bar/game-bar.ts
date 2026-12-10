@@ -14,6 +14,7 @@ import { BxLogger } from "@/utils/bx-logger";
 import { GameBarPosition, TouchControllerMode } from "@/enums/pref-values";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { getGlobalPref } from "@/utils/pref-utils";
+import { appendToDocumentRoot } from "@/utils/site";
 
 
 export class GameBar {
@@ -92,7 +93,7 @@ export class GameBar {
             $container.classList.replace('bx-hide', 'bx-offscreen');
         });
 
-        document.documentElement.appendChild($gameBar);
+        appendToDocumentRoot($gameBar);
         this.$gameBar = $gameBar;
         this.$container = $container;
 

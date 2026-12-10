@@ -1,8 +1,15 @@
 import { CE } from "@utils/html";
+import { getHomeUrl, IS_PLAY_XBOX_COM } from "@/utils/site";
 
 
 export function localRedirect(path: string) {
-    const url = window.location.href.substring(0, 31) + path;
+    const url = getHomeUrl() + path;
+
+    // There's no #PageContent element on play.xbox.com
+    if (IS_PLAY_XBOX_COM) {
+        window.location.assign(url);
+        return;
+    }
 
     const $pageContent = document.getElementById('PageContent');
     if (!$pageContent) {

@@ -3,6 +3,7 @@ import { KeyHelper, type KeyEventInfo } from "@/modules/mkb/key-helper";
 import { BxEvent } from "@/utils/bx-event";
 import { CE } from "@/utils/html";
 import { t } from "@/utils/translation";
+import { appendToDocumentRoot } from "@/utils/site";
 
 export const enum BxKeyBindingButtonFlag {
     KEYBOARD_PRESS = 1,
@@ -116,7 +117,7 @@ class KeyBindingDialog {
 
         // Disable right click
         this.$overlay.addEventListener('contextmenu', e => e.preventDefault());
-        document.documentElement.appendChild(this.$overlay);
+        appendToDocumentRoot(this.$overlay);
 
         this.$dialog = CE('div', { class: `bx-key-binding-dialog bx-gone` },
             this.$title = CE('h2', {}),
@@ -137,7 +138,7 @@ class KeyBindingDialog {
         // Disable right click
         this.$dialog.addEventListener('contextmenu', e => e.preventDefault());
 
-        document.documentElement.appendChild(this.$dialog);
+        appendToDocumentRoot(this.$dialog);
     }
 
     show(options: KeyBindingDialogOptions) {
