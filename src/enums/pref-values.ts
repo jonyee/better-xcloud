@@ -31,8 +31,10 @@ export const enum LoadingScreenRocket {
 
 export const enum StreamResolution {
     DIM_720P = '720p',
+    DIM_720P_HQ = '720p-hq',
     DIM_1080P = '1080p',
     DIM_1080P_HQ = '1080p-hq',
+    DIM_1440P = '1440p',
     AUTO = 'auto',
 }
 
@@ -70,6 +72,12 @@ export const enum NativeMkbMode {
     DEFAULT = 'default',
     ON = 'on',
     OFF = 'off',
+}
+
+export const enum RemotePlayNativeMkbMode {
+    OFF = 'off',
+    SUPPORTED_GAMES = 'supported',
+    ALL_GAMES = 'all',
 }
 
 export const enum StreamStat {

@@ -10,6 +10,7 @@ import { UserAgent } from "@utils/user-agent";
 import { BxLogger } from "@utils/bx-logger";
 import { PointerClient } from "./pointer-client";
 import { NativeMkbHandler } from "./native-mkb-handler";
+import { RemotePlayNativeMkb } from "./remote-play-native-mkb";
 import { MkbHandler, MouseDataProvider } from "./base-mkb-handler";
 import { GlobalPref, StreamPref } from "@/enums/pref-keys";
 import { getGlobalPref, getStreamPref } from "@/utils/pref-utils";
@@ -197,6 +198,7 @@ export class EmulatedMkbHandler extends MkbHandler {
     }
 
     isEnabled = () => this.enabled;
+    isInitialized = () => this.initialized;
 
     private patchedGetGamepads = () => {
         const gamepads = (this.nativeGetGamepads() || []) as any;
@@ -644,9 +646,11 @@ export class EmulatedMkbHandler extends MkbHandler {
                 if (STATES.currentStream.titleInfo?.details.hasMkbSupport) {
                     // Enable native MKB in Android app
                     NativeMkbHandler.getInstance()?.init();
-                } else {
+                } else if (!STATES.currentStream.remotePlayNativeMkb) {
                     EmulatedMkbHandler.getInstance()?.init();
                 }
+
+                RemotePlayNativeMkb.syncMouseManager();
             });
 
             if (EmulatedMkbHandler.isAllowed()) {

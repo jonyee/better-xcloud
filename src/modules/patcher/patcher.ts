@@ -16,7 +16,7 @@ import codeCreatePortal from "./patches/create-portal.js" with { type: "text" };
 import { GlobalPref, StorageKey } from "@/enums/pref-keys.js";
 import { getGlobalPref } from "@/utils/pref-utils.js";
 import { GamePassCloudGallery } from "@/enums/game-pass-gallery";
-import { BlockFeature, NativeMkbMode, TouchControllerMode, UiLayout, UiSection } from "@/enums/pref-values";
+import { BlockFeature, NativeMkbMode, RemotePlayNativeMkbMode, TouchControllerMode, UiLayout, UiSection } from "@/enums/pref-values";
 import { PatcherUtils } from "./patcher-utils.js";
 
 export type PatchName = keyof typeof PATCHES;
@@ -500,9 +500,13 @@ BxLogger.info('patchXcloudTitleInfo', ${titleInfoVar});
 
         const configsVar = params.split(',')[1];
 
+        // Native MKB in Remote Play needs the client to create its MouseManager when connecting,
+        // it's toggled for each title later by RemotePlayNativeMkb
+        const enableMouseInput = getGlobalPref(GlobalPref.REMOTE_PLAY_NATIVE_MKB_MODE) !== RemotePlayNativeMkbMode.OFF;
+
         const newCode = `
 Object.assign(${configsVar}.inputConfiguration, {
-    enableMouseInput: false,
+    enableMouseInput: ${enableMouseInput},
     enableKeyboardInput: false,
     enableAbsoluteMouse: false,
 });
@@ -512,6 +516,38 @@ BxLogger.info('patchRemotePlayMkb', ${configsVar});
         str = str.substring(0, backetIndex + 1) + newCode + str.substring(backetIndex + 1);
         return str;
 
+    },
+
+    // Request the Remote Play resolution from Better xCloud's setting instead of the client's ("Auto" = 1440p on desktop)
+    remotePlayResolutionAlias(str: string) {
+        const match = str.match(/[\w.]+\.getSetting\("remotePlayUserRequestedResolutionAlias"\)/);
+        if (!match) {
+            return false;
+        }
+
+        str = str.replace(match[0], `window.BX_EXPOSED.getRemotePlayResolutionAlias(${match[0]})`);
+        return str;
+    },
+
+    // Toggle native MKB in Remote Play when the console switches to a different title
+    remotePlayNativeMkb(str: string) {
+        const match = str.match(/async handleRemotePlayTitleInputConfig\((\w+)\)\{/);
+        if (!match) {
+            return false;
+        }
+
+        const configVar = match[1];
+        str = str.replace(match[0], match[0] + `window.BX_EXPOSED.handleRemotePlayInputConfig(this.gameStream, ${configVar});`);
+
+        // Called when the title is closed or its input configs are unavailable
+        const text = 'resetRemotePlayTak(){';
+        if (str.includes(text)) {
+            str = str.replace(text, text + 'window.BX_EXPOSED.handleRemotePlayInputConfig(this.gameStream, null);');
+        } else {
+            BxLogger.warning(LOG_TAG, 'remotePlayNativeMkb: resetRemotePlayTak() not found');
+        }
+
+        return str;
     },
 
     patchAudioMediaStream(str: string) {
@@ -1473,6 +1509,8 @@ let STREAM_PAGE_PATCH_ORDERS = PatcherUtils.filterPatches([
     ...(!getGlobalPref(GlobalPref.BLOCK_FEATURES).includes(BlockFeature.REMOTE_PLAY) ? [
         'remotePlayPostStreamRedirectUrl',
         'patchRemotePlayMkb',
+        'remotePlayResolutionAlias',
+        getGlobalPref(GlobalPref.REMOTE_PLAY_NATIVE_MKB_MODE) !== RemotePlayNativeMkbMode.OFF && 'remotePlayNativeMkb',
     ] : []) as PatchArray,
 
     // Native MKB

@@ -23,7 +23,6 @@ type UniformName = typeof UNIFORM_NAMES[number];
 export class WebGL2Player extends BaseCanvasPlayer {
     private gl: WebGL2RenderingContext | null = null;
     private resources: Array<WebGLTexture | WebGLProgram> = [];
-    private program: WebGLProgram | null = null;
     private uniforms = {} as Record<UniformName, WebGLUniformLocation | null>;
 
     constructor($video: HTMLVideoElement) {
@@ -84,7 +83,6 @@ export class WebGL2Player extends BaseCanvasPlayer {
 
         // Create and link program
         const program = gl.createProgram()!;
-        this.program = program;
         this.resources.push(program);
 
         gl.attachShader(program, vShader);
@@ -151,7 +149,6 @@ export class WebGL2Player extends BaseCanvasPlayer {
         gl.getExtension('WEBGL_lose_context')?.loseContext();
 
         this.resources = [];
-        this.program = null;
         this.gl = null;
     }
 
