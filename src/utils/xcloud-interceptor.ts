@@ -58,7 +58,8 @@ export class XcloudInterceptor {
             response = await NATIVE_FETCH(request, init);
         } catch (e) {
             BxEventBus.Script.emit('xcloud.server', { status: 'error' });
-            return;
+            // Keep fetch()'s behavior: reject on network errors
+            throw e;
         }
         if (response.status !== 200) {
             // Unsupported region

@@ -87,7 +87,7 @@ export class DeviceVibrationManager {
     }
 
     onMessage(e: MessageEvent) {
-        if (typeof e !== 'object' || !(e.data instanceof ArrayBuffer)) {
+        if (!(e?.data instanceof ArrayBuffer)) {
             return;
         }
 
