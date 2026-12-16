@@ -15,6 +15,7 @@ import { FeatureGates } from "./feature-gates";
 import { getGlobalPref } from "./pref-utils";
 import { LocalCoOpManager } from "./local-co-op-manager";
 import { RemotePlayNativeMkb } from "@/modules/mkb/remote-play-native-mkb";
+import { getRemotePlayResolutionAlias } from "./network";
 
 export enum SupportedInputType {
     CONTROLLER = 'Controller',
@@ -277,4 +278,13 @@ export const BxExposed = {
     },
 
     handleRemotePlayInputConfig: isFullVersion() ? RemotePlayNativeMkb.handleInputConfig : (gameStream: any, config: any) => {},
+
+    // Consoles with 1440p Remote Play stream at the resolution requested by the client
+    getRemotePlayResolutionAlias: (alias: string) => {
+        if (!isFullVersion()) {
+            return alias;
+        }
+
+        return getRemotePlayResolutionAlias(getGlobalPref(GlobalPref.REMOTE_PLAY_STREAM_RESOLUTION)) || alias;
+    },
 };

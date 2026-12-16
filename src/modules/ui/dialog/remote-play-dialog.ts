@@ -46,8 +46,10 @@ export class RemotePlayDialog extends NavigationDialog {
         const currentResolution = getGlobalPref(GlobalPref.REMOTE_PLAY_STREAM_RESOLUTION);
         let $resolutions : HTMLSelectElement | NavigationElement = CE('select', false,
             CE('option', { value: StreamResolution.DIM_720P }, '720p'),
+            CE('option', { value: StreamResolution.DIM_720P_HQ }, '720p (HQ)'),
             CE('option', { value: StreamResolution.DIM_1080P }, '1080p'),
             CE('option', { value: StreamResolution.DIM_1080P_HQ }, `1080p (HQ)`),
+            CE('option', { value: StreamResolution.DIM_1440P }, '1440p'),
         );
 
         $resolutions = BxSelectElement.create($resolutions as HTMLSelectElement);

@@ -534,8 +534,10 @@ export class GlobalSettingsStorage extends BaseSettingsStorage<GlobalPref> {
             default: StreamResolution.DIM_1080P,
             options: {
                 [StreamResolution.DIM_720P]: '720p',
+                [StreamResolution.DIM_720P_HQ]: '720p (HQ)',
                 [StreamResolution.DIM_1080P]: '1080p',
                 [StreamResolution.DIM_1080P_HQ]: '1080p (HQ)',
+                [StreamResolution.DIM_1440P]: '1440p',
             },
         },
 

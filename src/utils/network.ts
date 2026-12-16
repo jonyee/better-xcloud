@@ -344,6 +344,7 @@ export function getOsNameFromResolution(resolution: StreamResolution): OsName {
             osName = 'tizen';
             break;
         case StreamResolution.DIM_1080P:
+        case StreamResolution.DIM_1440P:
             osName = 'windows';
             break;
         default:
@@ -352,4 +353,17 @@ export function getOsNameFromResolution(resolution: StreamResolution): OsName {
     }
 
     return osName;
+}
+
+// Values of the client's ResolutionAlias enum
+const REMOTE_PLAY_RESOLUTION_ALIASES: Partial<Record<StreamResolution, string>> = {
+    [StreamResolution.DIM_720P]: '720',
+    [StreamResolution.DIM_720P_HQ]: '720HQ',
+    [StreamResolution.DIM_1080P]: '1080',
+    [StreamResolution.DIM_1080P_HQ]: '1080HQ',
+    [StreamResolution.DIM_1440P]: '1440',
+};
+
+export function getRemotePlayResolutionAlias(resolution: StreamResolution): string | undefined {
+    return REMOTE_PLAY_RESOLUTION_ALIASES[resolution];
 }

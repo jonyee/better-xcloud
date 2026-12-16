@@ -518,6 +518,17 @@ BxLogger.info('patchRemotePlayMkb', ${configsVar});
 
     },
 
+    // Request the Remote Play resolution from Better xCloud's setting instead of the client's ("Auto" = 1440p on desktop)
+    remotePlayResolutionAlias(str: string) {
+        const match = str.match(/[\w.]+\.getSetting\("remotePlayUserRequestedResolutionAlias"\)/);
+        if (!match) {
+            return false;
+        }
+
+        str = str.replace(match[0], `window.BX_EXPOSED.getRemotePlayResolutionAlias(${match[0]})`);
+        return str;
+    },
+
     // Toggle native MKB in Remote Play when the console switches to a different title
     remotePlayNativeMkb(str: string) {
         const match = str.match(/async handleRemotePlayTitleInputConfig\((\w+)\)\{/);
@@ -1498,6 +1509,7 @@ let STREAM_PAGE_PATCH_ORDERS = PatcherUtils.filterPatches([
     ...(!getGlobalPref(GlobalPref.BLOCK_FEATURES).includes(BlockFeature.REMOTE_PLAY) ? [
         'remotePlayPostStreamRedirectUrl',
         'patchRemotePlayMkb',
+        'remotePlayResolutionAlias',
         getGlobalPref(GlobalPref.REMOTE_PLAY_NATIVE_MKB_MODE) !== RemotePlayNativeMkbMode.OFF && 'remotePlayNativeMkb',
     ] : []) as PatchArray,
 
