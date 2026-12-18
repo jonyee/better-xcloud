@@ -28,11 +28,13 @@ jobs:
           for file in dist/better-xcloud.user.js dist/better-xcloud.meta.js; do
             grep -Fx "// @version      $version" "$file"
           done
+      - name: Check the optional play.xbox.com opt-out script
+        run: node --check scripts/opt-out-play-xbox-com.user.js
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Better xCloud (jonyee) $GITHUB_REF_NAME" \
-            --notes "Install better-xcloud.user.js in Tampermonkey. The .meta.js file is for automatic update checks." \
-            dist/better-xcloud.user.js dist/better-xcloud.meta.js
+            --notes "Install better-xcloud.user.js in Tampermonkey. If Xbox redirects you to play.xbox.com, also install opt-out-play-xbox-com.user.js. The .meta.js file is for automatic update checks." \
+            dist/better-xcloud.user.js dist/better-xcloud.meta.js scripts/opt-out-play-xbox-com.user.js
