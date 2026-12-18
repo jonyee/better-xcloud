@@ -14,7 +14,7 @@ import { PatcherCache } from "@/modules/patcher/patcher";
 import { UserAgentProfile } from "@/enums/user-agent";
 import { UserAgent } from "@/utils/user-agent";
 import { BX_FLAGS } from "@/utils/bx-flags";
-import { clearAllData, copyToClipboard } from "@/utils/utils";
+import { clearAllData, copyToClipboard, getAvailableUpdate, RELEASES_URL } from "@/utils/utils";
 import { GlobalPref, StorageKey, StreamPref, type AnyPref } from "@/enums/pref-keys";
 import { SettingElement } from "@/utils/setting-element";
 import type { SettingDefinition, SuggestedSettingProfile } from "@/types/setting-definition";
@@ -104,21 +104,21 @@ export class SettingsDialog extends NavigationDialog {
         items: [
             // Top buttons
             ($parent) => {
-                const PREF_LATEST_VERSION = getGlobalPref(GlobalPref.VERSION_LATEST);
+                const latestVersion = getAvailableUpdate();
                 const topButtons = [];
 
                 // "New version available" button
-                if (!SCRIPT_VERSION.includes('beta') && PREF_LATEST_VERSION && PREF_LATEST_VERSION != SCRIPT_VERSION) {
+                if (latestVersion) {
                     // Show new version button
                     const opts = {
-                        label: '🌟 ' + t('new-version-available', { version: PREF_LATEST_VERSION }),
+                        label: '🌟 ' + t('new-version-available', { version: latestVersion }),
                         style: ButtonStyle.PRIMARY | ButtonStyle.FOCUSABLE | ButtonStyle.FULL_WIDTH,
                     } as BxButtonOptions;
 
                     if (AppInterface && AppInterface.updateLatestScript) {
                         opts.onClick = e => AppInterface.updateLatestScript();
                     } else {
-                        opts.url = 'https://github.com/redphx/better-xcloud/releases/latest';
+                        opts.url = RELEASES_URL + '/latest';
                     }
 
                     topButtons.push(createButton(opts));
@@ -1000,7 +1000,7 @@ export class SettingsDialog extends NavigationDialog {
 
                 label = createButton({
                     label: label,
-                    url: 'https://github.com/redphx/better-xcloud/releases',
+                    url: RELEASES_URL,
                     style: ButtonStyle.NORMAL_CASE | ButtonStyle.FROSTED | ButtonStyle.FOCUSABLE,
                 });
             }

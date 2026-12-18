@@ -1,6 +1,7 @@
 import { isFullVersion } from "@macros/build" with { type: "macro" };
 
-import { SCRIPT_VERSION, STATES } from "@utils/global";
+import { STATES } from "@utils/global";
+import { getAvailableUpdate } from "@utils/utils";
 import { createButton, ButtonStyle, CE } from "@utils/html";
 import { BxIcon } from "@utils/bx-icon";
 import { getPreferredServerRegion } from "@utils/region";
@@ -56,9 +57,8 @@ export class HeaderSection {
 
                 // Show server name
                 $btnSettings.querySelector('span')!.textContent = getPreferredServerRegion(true) || t('better-xcloud');
-                const PREF_LATEST_VERSION = getGlobalPref(GlobalPref.VERSION_LATEST);
                 // Show new update status
-                if (!SCRIPT_VERSION.includes('beta') && PREF_LATEST_VERSION && PREF_LATEST_VERSION !== SCRIPT_VERSION) {
+                if (getAvailableUpdate()) {
                     $btnSettings.setAttribute('data-update-available', 'true');
                 }
             } else if (status === 'error') {

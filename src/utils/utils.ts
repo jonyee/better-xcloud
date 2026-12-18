@@ -6,6 +6,18 @@ import { GlobalPref } from "@/enums/pref-keys";
 import { LocalDb } from "./local-db/local-db";
 import { BlockFeature } from "@/enums/pref-values";
 import { getGlobalPref, setGlobalPref } from "@/utils/pref-utils";
+import { BxLogger } from "./bx-logger";
+
+export const RELEASES_URL = 'https://github.com/jonyee/better-xcloud/releases';
+
+export function getAvailableUpdate() {
+    const latest = getGlobalPref(GlobalPref.VERSION_LATEST);
+    // Existing installations can still have an upstream version cached.
+    if (!SCRIPT_VERSION.includes('beta') && /^\d+\.\d+\.\d+\.\d+$/.test(latest) &&
+        latest.localeCompare(SCRIPT_VERSION, 'en', { numeric: true }) > 0) {
+        return latest;
+    }
+}
 
 /**
  * Check for update
@@ -15,15 +27,6 @@ export function checkForUpdate() {
     if (SCRIPT_VERSION.includes('beta')) {
         return;
     }
-
-    // Always check for new version
-    fetch('https://api.github.com/repos/redphx/better-xcloud/releases/latest')
-        .then(response => response.json())
-        .then(json => {
-            // Store the latest version
-            setGlobalPref(GlobalPref.VERSION_LATEST, json.tag_name.substring(1), 'direct');
-            setGlobalPref(GlobalPref.VERSION_CURRENT, SCRIPT_VERSION, 'direct');
-        });
 
     const CHECK_INTERVAL_SECONDS = 2 * 3600; // check every 2 hours
 
@@ -35,8 +38,22 @@ export function checkForUpdate() {
         return;
     }
 
-    // Start checking
-    setGlobalPref(GlobalPref.VERSION_LAST_CHECK, now, 'direct');
+    fetch('https://api.github.com/repos/jonyee/better-xcloud/releases/latest')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`GitHub release check failed: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(json => {
+            if (!/^v\d+\.\d+\.\d+\.\d+$/.test(json.tag_name)) {
+                throw new Error(`Unexpected release tag: ${json.tag_name}`);
+            }
+            setGlobalPref(GlobalPref.VERSION_LATEST, json.tag_name.substring(1), 'direct');
+            setGlobalPref(GlobalPref.VERSION_CURRENT, SCRIPT_VERSION, 'direct');
+            setGlobalPref(GlobalPref.VERSION_LAST_CHECK, now, 'direct');
+        })
+        .catch(error => BxLogger.error('checkForUpdate', error));
 
     // Update translations
     Translations.updateTranslations(currentVersion === SCRIPT_VERSION);

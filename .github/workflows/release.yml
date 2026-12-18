@@ -1,0 +1,38 @@
+name: Release userscript
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+'
+
+jobs:
+  release:
+    if: github.repository == 'jonyee/better-xcloud' && github.event.created
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun x tsc --noEmit
+      - name: Build and verify the full userscript and update metadata
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          bun build.ts --version "$version" --variant full --meta
+          node --check dist/better-xcloud.user.js
+          for file in dist/better-xcloud.user.js dist/better-xcloud.meta.js; do
+            grep -Fx "// @version      $version" "$file"
+          done
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Better xCloud (jonyee) $GITHUB_REF_NAME" \
+            --notes "Install better-xcloud.user.js in Tampermonkey. The .meta.js file is for automatic update checks." \
+            dist/better-xcloud.user.js dist/better-xcloud.meta.js
