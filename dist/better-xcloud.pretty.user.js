@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Better xCloud
 // @namespace    https://github.com/redphx
-// @version      6.7.14-beta.1
-// @description  Improve Xbox Cloud Gaming (xCloud) experience
+// @version      6.7.14.1
+// @description  Better xCloud with Remote Play enhancements (jonyee fork)
 // @author       redphx
 // @license      MIT
 // @match        https://www.xbox.com/*/play*
@@ -10,8 +10,8 @@
 // @exclude      https://www.xbox.com/*/xbox-game-pass/play-day-one
 // @run-at       document-start
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/redphx/better-xcloud/typescript/dist/better-xcloud.meta.js
-// @downloadURL  https://github.com/redphx/better-xcloud/releases/latest/download/better-xcloud.user.js
+// @updateURL    https://github.com/jonyee/better-xcloud/releases/latest/download/better-xcloud.meta.js
+// @downloadURL  https://github.com/jonyee/better-xcloud/releases/latest/download/better-xcloud.user.js
 // ==/UserScript==
 "use strict";
 class BxLogger {
@@ -196,7 +196,7 @@ class UserAgent {
   });
  }
 }
-var SCRIPT_VERSION = "6.7.14-beta.1", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
+var SCRIPT_VERSION = "6.7.14.1", SCRIPT_VARIANT = "full", AppInterface = window.AppInterface;
 UserAgent.init();
 var userAgent = window.navigator.userAgent.toLowerCase(), isTv = userAgent.includes("smart-tv") || userAgent.includes("smarttv") || /\baft.*\b/.test(userAgent), isVr = window.navigator.userAgent.includes("VR") && window.navigator.userAgent.includes("OculusBrowser"), browserHasTouchSupport = "ontouchstart" in window || navigator.maxTouchPoints > 0, userAgentHasTouchSupport = !isTv && !isVr && browserHasTouchSupport, STATES = {
  supportedRegion: !0,
@@ -2735,14 +2735,22 @@ function setPref(prefKey, value, origin) {
  if (isGlobalPref(prefKey)) setGlobalPref(prefKey, value, origin);
  else if (isStreamPref(prefKey)) setStreamPref(prefKey, value, origin);
 }
+var RELEASES_URL = "https://github.com/jonyee/better-xcloud/releases";
+function getAvailableUpdate() {
+ let latest = getGlobalPref("version.latest");
+ if (!SCRIPT_VERSION.includes("beta") && /^\d+\.\d+\.\d+\.\d+$/.test(latest) && latest.localeCompare(SCRIPT_VERSION, "en", { numeric: !0 }) > 0) return latest;
+}
 function checkForUpdate() {
  if (SCRIPT_VERSION.includes("beta")) return;
- fetch("https://api.github.com/repos/redphx/better-xcloud/releases/latest").then((response) => response.json()).then((json) => {
-  setGlobalPref("version.latest", json.tag_name.substring(1), "direct"), setGlobalPref("version.current", SCRIPT_VERSION, "direct");
- });
  let CHECK_INTERVAL_SECONDS = 7200, currentVersion = getGlobalPref("version.current"), lastCheck = getGlobalPref("version.lastCheck"), now = Math.round(+new Date / 1000);
  if (currentVersion === SCRIPT_VERSION && now - lastCheck < CHECK_INTERVAL_SECONDS) return;
- setGlobalPref("version.lastCheck", now, "direct"), Translations.updateTranslations(currentVersion === SCRIPT_VERSION);
+ fetch("https://api.github.com/repos/jonyee/better-xcloud/releases/latest").then((response) => {
+  if (!response.ok) throw Error(`GitHub release check failed: ${response.status}`);
+  return response.json();
+ }).then((json) => {
+  if (!/^v\d+\.\d+\.\d+\.\d+$/.test(json.tag_name)) throw Error(`Unexpected release tag: ${json.tag_name}`);
+  setGlobalPref("version.latest", json.tag_name.substring(1), "direct"), setGlobalPref("version.current", SCRIPT_VERSION, "direct"), setGlobalPref("version.lastCheck", now, "direct");
+ }).catch((error) => BxLogger.error("checkForUpdate", error)), Translations.updateTranslations(currentVersion === SCRIPT_VERSION);
 }
 function disablePwa() {
  if (!(window.navigator.orgUserAgent || window.navigator.userAgent || "").toLowerCase()) return;
@@ -7312,14 +7320,14 @@ class SettingsDialog extends NavigationDialog {
   helpUrl: "https://better-xcloud.github.io/features/",
   items: [
    ($parent) => {
-    let PREF_LATEST_VERSION = getGlobalPref("version.latest"), topButtons = [];
-    if (!SCRIPT_VERSION.includes("beta") && PREF_LATEST_VERSION && PREF_LATEST_VERSION != SCRIPT_VERSION) {
+    let latestVersion = getAvailableUpdate(), topButtons = [];
+    if (latestVersion) {
      let opts = {
-      label: "🌟 " + t("new-version-available", { version: PREF_LATEST_VERSION }),
+      label: "🌟 " + t("new-version-available", { version: latestVersion }),
       style: 1 | 64 | 128
      };
      if (AppInterface && AppInterface.updateLatestScript) opts.onClick = (e) => AppInterface.updateLatestScript();
-     else opts.url = "https://github.com/redphx/better-xcloud/releases/latest";
+     else opts.url = RELEASES_URL + "/latest";
      topButtons.push(createButton(opts));
     }
     if (AppInterface) topButtons.push(createButton({
@@ -7885,7 +7893,7 @@ class SettingsDialog extends NavigationDialog {
     if (label += " " + SCRIPT_VERSION, SCRIPT_VARIANT === "lite") label += " (Lite)";
     label = createButton({
      label,
-     url: "https://github.com/redphx/better-xcloud/releases",
+     url: RELEASES_URL,
      style: 4096 | 16 | 64
     });
    }
@@ -8567,9 +8575,7 @@ class HeaderSection {
   });
   this.$buttonsWrapper = CE("div", !1, !getGlobalPref("block.features").includes("remote-play") ? this.$btnRemotePlay : null, this.$btnSettings), BxEventBus.Script.on("xcloud.server", ({ status }) => {
    if (status === "ready") {
-    STATES.isSignedIn = !0, $btnSettings.querySelector("span").textContent = getPreferredServerRegion(!0) || t("better-xcloud");
-    let PREF_LATEST_VERSION = getGlobalPref("version.latest");
-    if (!SCRIPT_VERSION.includes("beta") && PREF_LATEST_VERSION && PREF_LATEST_VERSION !== SCRIPT_VERSION) $btnSettings.setAttribute("data-update-available", "true");
+    if (STATES.isSignedIn = !0, $btnSettings.querySelector("span").textContent = getPreferredServerRegion(!0) || t("better-xcloud"), getAvailableUpdate()) $btnSettings.setAttribute("data-update-available", "true");
    } else if (status === "error") Toast.show(t("server-list-error"), "❌", { instant: !0 });
    else if (status === "unavailable") {
     if (STATES.supportedRegion = !1, document.querySelector("div[class^=UnsupportedMarketPage-module__container]")) SettingsDialog.getInstance().show();

@@ -2,9 +2,9 @@
     <img src="https://raw.githubusercontent.com/redphx/better-xcloud/refs/heads/typescript/resources/logos/better-xcloud.png" width="256"/>  
     <h1>Better xCloud</h1>
     <!-- Latest Version Badge -->
-    <a href="https://github.com/redphx/better-xcloud/releases"><img src="https://img.shields.io/github/v/release/redphx/better-xcloud?label=latest" alt="Latest version" /></a>
+    <a href="https://github.com/jonyee/better-xcloud/releases"><img src="https://img.shields.io/github/v/release/jonyee/better-xcloud?label=latest" alt="Latest version" /></a>
     <!-- Total Downloads Badge -->
-    <a href="https://github.com/redphx/better-xcloud/releases"><img src="https://img.shields.io/github/downloads/redphx/better-xcloud/total?color=%23e15f2c" alt="Total downloads" /></a>
+    <a href="https://github.com/jonyee/better-xcloud/releases"><img src="https://img.shields.io/github/downloads/jonyee/better-xcloud/total?color=%23e15f2c" alt="Total downloads" /></a>
     <!-- Total Stars Badge -->
     <a href="https://github.com/redphx/better-xcloud/stargazers"><img src="https://img.shields.io/github/stars/redphx/better-xcloud?color=%23cca400" alt="Total stars" /></a>
 </div>
@@ -34,11 +34,25 @@ This script makes me spend more time with xCloud, and I hope the same thing happ
 If you like this project please give it a 🌟. Thank you 🙏.
 
 ## How to install
-For this fork, [install the full userscript](https://raw.githubusercontent.com/jonyee/better-xcloud/typescript/dist/better-xcloud.user.js) in Tampermonkey and reload [Xbox Cloud Gaming](https://www.xbox.com/play). Automatic userscript updates still point to upstream and can replace the fork build.
+**[Install Better xCloud (jonyee fork)](https://github.com/jonyee/better-xcloud/releases/latest/download/better-xcloud.user.js)** in Tampermonkey, then reload [Xbox Cloud Gaming](https://www.xbox.com/play).
+
+If you installed the upstream script or a previous test build, use this link once to replace it. Enable automatic updates for Better xCloud in Tampermonkey if you previously disabled them. The new script checks this fork's [releases](https://github.com/jonyee/better-xcloud/releases), not upstream.
 
 Before connecting to your console, open **Remote Play → Target resolution** in the top bar. The **720p (HQ)** and **1440p** options are specific to Remote Play, not the main **Stream** settings. For 1440p, set your Xbox Series X|S display output to 1440p or 4K UHD.
 
 Visit the [upstream installation guide](https://better-xcloud.github.io) for other devices.
+
+## Publishing a fork release
+
+After merging into `typescript`, tag the merged commit with `v` followed by the upstream version and an increasing fork revision. For example, to publish the release after `v6.7.14.1` (assuming `fork` points to `jonyee/better-xcloud`):
+
+```sh
+git fetch fork typescript
+git tag v6.7.14.2 FETCH_HEAD
+git push fork refs/tags/v6.7.14.2
+```
+
+[GitHub Actions](https://github.com/jonyee/better-xcloud/actions/workflows/release.yml) type-checks and builds the tagged source, then publishes `better-xcloud.user.js` and `better-xcloud.meta.js` together. The install link follows the latest release, not the files checked into `dist`.
 
 ## Full documentations
 - For the full details please visit: [**better-xcloud.github.io**](https://better-xcloud.github.io)  
