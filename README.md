@@ -34,7 +34,11 @@ This script makes me spend more time with xCloud, and I hope the same thing happ
 If you like this project please give it a 🌟. Thank you 🙏.
 
 ## How to install
-Visit the [home page](https://better-xcloud.github.io) to know how to install Better xCloud on your device.
+For this fork, [install the full userscript](https://raw.githubusercontent.com/jonyee/better-xcloud/typescript/dist/better-xcloud.user.js) in Tampermonkey and reload [Xbox Cloud Gaming](https://www.xbox.com/play). Automatic userscript updates still point to upstream and can replace the fork build.
+
+Before connecting to your console, open **Remote Play → Target resolution** in the top bar. The **720p (HQ)** and **1440p** options are specific to Remote Play, not the main **Stream** settings. For 1440p, set your Xbox Series X|S display output to 1440p or 4K UHD.
+
+Visit the [upstream installation guide](https://better-xcloud.github.io) for other devices.
 
 ## Full documentations
 - For the full details please visit: [**better-xcloud.github.io**](https://better-xcloud.github.io)  
