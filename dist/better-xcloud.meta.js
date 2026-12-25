@@ -1,5 +1,5 @@
 // ==UserScript==
 // @name         Better xCloud
 // @namespace    https://github.com/redphx
-// @version      6.7.14.2
+// @version      6.7.14.3
 // ==/UserScript==

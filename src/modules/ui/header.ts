@@ -14,7 +14,9 @@ import { BxLogger } from "@/utils/bx-logger";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { BlockFeature } from "@/enums/pref-values";
 import { Toast } from "@/utils/toast";
-import { isDocumentHydrated, onDocumentHydrated } from "@/utils/site";
+import { isDocumentHydrated, isRemotePlayListPage, onDocumentHydrated } from "@/utils/site";
+import { EsmPatcher } from "@/modules/patcher/esm-patcher";
+import { createRemotePlayResolutionSelect } from "./remote-play-resolution";
 
 export class HeaderSection {
     private static instance: HeaderSection;
@@ -115,11 +117,31 @@ export class HeaderSection {
 
         const $wrapper = this.$buttonsWrapper;
         const isFloating = () => $wrapper.classList.contains('bx-play-xbox-floating');
+        const canSetResolution = EsmPatcher.status?.applied.includes('esmRemotePlayResolutionAlias');
+        let $resolution: HTMLElement | undefined;
 
         let scheduled = false;
         const attach = () => {
             scheduled = false;
-            if (($wrapper.isConnected && !isFloating()) || !isDocumentHydrated()) {
+            if (!isDocumentHydrated()) {
+                return;
+            }
+
+            if (canSetResolution && isRemotePlayListPage()) {
+                const $headingRow = document.querySelector('#BodyContent [role="heading"][aria-level="2"]')?.parentElement;
+                if ($headingRow && !$resolution?.isConnected) {
+                    const id = 'bx-remote-play-resolution';
+                    $resolution ??= CE('div', { class: 'bx-console-list-resolution' },
+                        CE('label', { for: id }, t('target-resolution')),
+                        createRemotePlayResolutionSelect(id),
+                    );
+                    $headingRow.after($resolution);
+                }
+            } else {
+                $resolution?.remove();
+            }
+
+            if ($wrapper.isConnected && !isFloating()) {
                 return;
             }
 
@@ -145,7 +167,8 @@ export class HeaderSection {
         };
 
         this.playXboxObserver = new MutationObserver(() => {
-            if (!scheduled && (!$wrapper.isConnected || isFloating())) {
+            const updateResolution = canSetResolution && isRemotePlayListPage() !== !!$resolution?.isConnected;
+            if (!scheduled && (!$wrapper.isConnected || isFloating() || updateResolution)) {
                 scheduled = true;
                 window.requestAnimationFrame(attach);
             }

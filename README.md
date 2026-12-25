@@ -47,7 +47,7 @@ The optional extension enables streaming features such as Remote Play resolution
 1. Extract `better-xcloud-extension.zip` from a [fork release](https://github.com/jonyee/better-xcloud/releases) that includes it. To build from source instead, run `bun install --frozen-lockfile` and `bun build.ts --version 6.7.14.2 --variant full --extension`. Use the resulting `dist/extension` folder.
 2. Disable the Better xCloud userscript in Tampermonkey to avoid running it twice.
 3. In Edge, open `edge://extensions`. In Chrome, open `chrome://extensions`. Turn on **Developer mode**, select **Load unpacked**, and select the folder containing `manifest.json`. In Firefox 128 or later, use `about:debugging` > **This Firefox** > **Load Temporary Add-on**, select `manifest.json`, and allow access to `play.xbox.com`.
-4. Reload [play.xbox.com](https://play.xbox.com). Open Better xCloud settings and select **Remote Play** > **Target resolution** before starting a stream from Xbox's Remote Play page.
+4. Reload [play.xbox.com](https://play.xbox.com) and open **Remote Play**. Choose **Target resolution** above the console list, then select your console to connect. Better xCloud saves your choice and also shows it in **Remote Play** settings.
 
 The new site doesn't yet support Better xCloud's console picker, stream menu and Guide buttons, home page section controls, or custom game card icons.
 

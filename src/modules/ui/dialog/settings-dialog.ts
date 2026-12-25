@@ -30,6 +30,7 @@ import { getGlobalPref, getPrefInfo, getStreamPref, isStreamPref, setGlobalPref,
 import { SettingsManager } from "@/modules/settings-manager";
 import { IS_PLAY_XBOX_COM } from "@/utils/site";
 import { EsmPatcher } from "@/modules/patcher/esm-patcher";
+import { createRemotePlayResolutionSelect } from "../remote-play-resolution";
 
 
 type SettingTabSectionItem = Partial<{
@@ -233,7 +234,9 @@ export class SettingsDialog extends NavigationDialog {
             {
                 pref: GlobalPref.REMOTE_PLAY_STREAM_RESOLUTION,
                 label: t('target-resolution'),
-                ...(!EsmPatcher.status?.applied.includes('esmRemotePlayResolutionAlias') && {
+                ...(EsmPatcher.status?.applied.includes('esmRemotePlayResolutionAlias') ? {
+                    content: () => createRemotePlayResolutionSelect(),
+                } : {
                     unsupported: true,
                     unsupportedNote: t('play-xbox-com-patching-unavailable'),
                 }),

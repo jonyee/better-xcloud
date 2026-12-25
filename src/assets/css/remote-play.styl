@@ -1,3 +1,22 @@
+.bx-console-list-resolution {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 16px;
+    font-size: 16px;
+
+    .bx-select select {
+        width: 100%;
+    }
+
+    .bx-select:focus-within {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+        border-radius: 4px;
+    }
+}
+
 .bx-remote-play-settings {
     margin-bottom: 12px;
     padding-bottom: 12px;

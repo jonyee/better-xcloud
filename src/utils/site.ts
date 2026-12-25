@@ -5,11 +5,16 @@ export const IS_PLAY_XBOX_USERSCRIPT = IS_PLAY_XBOX_COM && Bun.env.BUILD_TARGET 
 
 const LOCALE_PREFIX = '(?:/[a-zA-Z]{2}-[a-zA-Z]{2})?';
 const RE_PLAY_XBOX_STREAM = new RegExp(`^${LOCALE_PREFIX}/stream/`);
+const RE_PLAY_XBOX_REMOTE_PLAY_LIST = new RegExp(`^${LOCALE_PREFIX}/remoteplay/?$`);
 const RE_PLAY_XBOX_REMOTE_PLAY_STREAM = new RegExp(`^${LOCALE_PREFIX}/remoteplay/[^/]+`);
 const RE_PLAY_XBOX_LOCALE = /^\/([a-zA-Z]{2}-[a-zA-Z]{2})(?:\/|$)/;
 
 export function isCloudStreamPage(pathname = window.location.pathname): boolean {
     return IS_PLAY_XBOX_COM ? RE_PLAY_XBOX_STREAM.test(pathname) : pathname.includes('/play/launch/');
+}
+
+export function isRemotePlayListPage(pathname = window.location.pathname): boolean {
+    return IS_PLAY_XBOX_COM && RE_PLAY_XBOX_REMOTE_PLAY_LIST.test(pathname);
 }
 
 export function isRemotePlayStreamPage(pathname = window.location.pathname): boolean {
