@@ -50,6 +50,14 @@ div[class^=StreamMenu-module__container] .bx-badges {
     max-width: 500px;
 }
 
+#game-stream [role=menubar] > .bx-badges {
+    position: fixed;
+    inset-inline-start: 16px;
+    bottom: 8px;
+    max-width: calc(100vw - 32px);
+    pointer-events: none;
+}
+
 #gamepass-dialog-root .bx-badges {
     position: fixed;
     top: 60px;
@@ -128,6 +136,12 @@ div[class^=StreamMenu-module__container] .bx-badges {
 
     &[data-display=glancing]::before {
         display: inline-block;
+    }
+
+    &[data-display=glancing] {
+        pointer-events: none;
+        max-width: 100vw;
+        flex-wrap: wrap;
     }
 
     &[data-position=top-left] {

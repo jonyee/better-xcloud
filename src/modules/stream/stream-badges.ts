@@ -181,9 +181,11 @@ export class StreamBadges {
     }
 
     private async start() {
-        await this.updateBadges(true);
         this.stop();
-        this.intervalId = window.setInterval(this.updateBadges, this.REFRESH_INTERVAL);
+        this.intervalId = window.setInterval(() => {
+            this.updateBadges().catch(error => BxLogger.error(this.LOG_TAG, 'Failed to refresh stream badges', error));
+        }, this.REFRESH_INTERVAL);
+        await this.updateBadges(true);
     }
 
     private stop() {
@@ -192,13 +194,16 @@ export class StreamBadges {
     }
 
     destroy() {
+        this.stop();
+        this.$container?.remove();
         this.serverInfo = {};
+        this.videoCodec = '';
         delete this.$container;
     }
 
     async render() {
         if (this.$container) {
-            this.start();
+            await this.start();
             return this.$container;
         }
 
@@ -254,7 +259,7 @@ export class StreamBadges {
 
         const allCandidatePairs: Record<string, string> = {};
         const allRemoteCandidates: Record<string, string> = {};
-        let candidatePairId;
+        let candidatePairId: string | undefined;
 
         stats.forEach((stat: RTCBasicStat) => {
             if (stat.type === 'codec') {
@@ -283,7 +288,7 @@ export class StreamBadges {
         });
 
         // Get video codec from codecId
-        if (videoCodecId) {
+        if (videoCodecId && allVideoCodecs[videoCodecId]) {
             const videoStat = allVideoCodecs[videoCodecId];
             const video: StreamServerInfo['video'] = {
                 codec: videoStat.mimeType.substring(6),
@@ -317,7 +322,7 @@ export class StreamBadges {
         }
 
         // Get audio codec from codecId
-        if (audioCodecId) {
+        if (audioCodecId && allAudioCodecs[audioCodecId]) {
             const audioStat = allAudioCodecs[audioCodecId];
             const audio: StreamServerInfo['audio'] = {
                 codec: audioStat.mimeType.substring(6),
@@ -332,12 +337,13 @@ export class StreamBadges {
         }
 
         // Get server type
-        if (candidatePairId) {
+        const remoteAddress = candidatePairId ? allRemoteCandidates[allCandidatePairs[candidatePairId]] : undefined;
+        if (remoteAddress) {
             BxLogger.info('candidate', candidatePairId, allCandidatePairs);
 
             // Server + Region
             let text = '';
-            const isIpv6 = allRemoteCandidates[allCandidatePairs[candidatePairId]].includes(':');
+            const isIpv6 = remoteAddress.includes(':');
 
             const server = this.serverInfo.server;
             if (server && server.region) {

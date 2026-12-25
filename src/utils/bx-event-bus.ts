@@ -4,6 +4,7 @@ import { BxLogger } from "./bx-logger";
 import { AppInterface } from "./global";
 import type { MicrophoneState } from "@/modules/shortcuts/microphone-shortcut";
 import type { SpeakerState } from "@/modules/shortcuts/sound-shortcut";
+import type { StreamSettingsData } from "./stream-settings";
 
 type EventCallback<T = any> = (payload: T) => void;
 
@@ -14,6 +15,7 @@ export type ScriptEvents = {
 
     'dialog.shown': {};
     'dialog.dismissed': {};
+    'patches.loaded': { patches: string[] };
 
     'titleInfo.ready': {};
 
@@ -74,6 +76,8 @@ export type StreamEvents = {
 
     'ui.streamHud.rendered': { expanded: boolean },
     'ui.streamMenu.rendered': {},
+    'ui.pollingMode.changed': { mode: StreamSettingsData['xCloudPollingMode'] },
+    'ui.stats.changed': { pinned: boolean },
 
     dataChannelCreated: { dataChannel: RTCDataChannel };
 };

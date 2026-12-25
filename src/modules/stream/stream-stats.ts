@@ -7,7 +7,7 @@ import { BxLogger } from "@/utils/bx-logger"
 import { StreamStat } from "@/enums/pref-values"
 import { BxEventBus } from "@/utils/bx-event-bus"
 import { getStreamPref } from "@/utils/pref-utils";
-import { appendToDocumentRoot } from "@/utils/site";
+import { appendToDocumentRoot, IS_PLAY_XBOX_COM } from "@/utils/site";
 
 
 export class StreamStats {
@@ -15,7 +15,6 @@ export class StreamStats {
     public static getInstance = () => StreamStats.instance ?? (StreamStats.instance = new StreamStats());
     private readonly LOG_TAG = 'StreamStats';
 
-    private isRunning = false;
     private intervalId?: number | null;
     private readonly REFRESH_INTERVAL = 1 * 1000;
 
@@ -87,18 +86,16 @@ export class StreamStats {
     }
 
     async start(glancing=false) {
-        if (this.isRunning || !this.isHidden() || (glancing && this.isGlancing())) {
+        if (!this.isHidden() || !STATES.currentStream.peerConnection) {
             return;
         }
 
-        this.isRunning = true;
-        this.intervalId && clearInterval(this.intervalId);
-        await this.update(true);
-
         this.$container.classList.remove('bx-gone');
         this.$container.dataset.display = glancing ? 'glancing' : 'fixed';
-
+        this.refreshStyles();
+        BxEventBus.Stream.emit('ui.stats.changed', { pinned: !glancing });
         this.intervalId = window.setInterval(this.update, this.REFRESH_INTERVAL);
+        await this.update();
     }
 
     async stop(glancing=false) {
@@ -106,17 +103,19 @@ export class StreamStats {
             return;
         }
 
-        this.isRunning = false;
         this.intervalId && clearInterval(this.intervalId);
         this.intervalId = null;
 
         this.$container.removeAttribute('data-display');
         this.$container.classList.add('bx-gone');
+        BxEventBus.Stream.emit('ui.stats.changed', { pinned: false });
     }
 
     async toggle() {
         if (this.isGlancing()) {
-            this.$container && (this.$container.dataset.display = 'fixed');
+            this.$container.dataset.display = 'fixed';
+            this.refreshStyles();
+            BxEventBus.Stream.emit('ui.stats.changed', { pinned: true });
         } else {
             this.isHidden() ? await this.start() : await this.stop();
         }
@@ -142,8 +141,8 @@ export class StreamStats {
         }
     }
 
-    private update = async (forceUpdate=false) => {
-        if ((!forceUpdate && this.isHidden()) || !STATES.currentStream.peerConnection) {
+    private update = async () => {
+        if (this.isHidden() || !STATES.currentStream.peerConnection) {
             this.destroy();
             return;
         }
@@ -153,7 +152,12 @@ export class StreamStats {
 
         // Collect stats
         const statsCollector = StreamStatsCollector.getInstance();
-        await statsCollector.collect();
+        try {
+            await statsCollector.collect();
+        } catch (error) {
+            BxLogger.error(this.LOG_TAG, 'Failed to collect stream stats', error);
+            return;
+        }
 
         let statKey: keyof typeof this.stats;
         for (statKey in this.stats) {
@@ -176,7 +180,9 @@ export class StreamStats {
     }
 
     refreshStyles() {
-        const PREF_ITEMS = getStreamPref(StreamPref.STATS_ITEMS);
+        const PREF_ITEMS = IS_PLAY_XBOX_COM && this.isGlancing()
+            ? [StreamStat.PING, StreamStat.RESOLUTION, StreamStat.FPS, StreamStat.BITRATE]
+            : getStreamPref(StreamPref.STATS_ITEMS);
         const PREF_OPACITY_BG = getStreamPref(StreamPref.STATS_OPACITY_BACKGROUND);
 
         const $container = this.$container;
@@ -232,9 +238,8 @@ export class StreamStats {
             // Setup Stat's Quick Glance mode
             if (PREF_STATS_SHOW_WHEN_PLAYING) {
                 streamStats.start();
-            } else if (PREF_STATS_QUICK_GLANCE) {
-                // Show stats bar
-                !PREF_STATS_SHOW_WHEN_PLAYING && streamStats.start(true);
+            } else if (PREF_STATS_QUICK_GLANCE && !IS_PLAY_XBOX_COM) {
+                streamStats.start(true);
             }
         });
     }

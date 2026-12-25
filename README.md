@@ -44,12 +44,20 @@ The optional extension enables streaming features such as Remote Play resolution
 > [!WARNING]
 > The extension removes the Content Security Policy from `https://play.xbox.com/` HTML pages, including those fetched by Xbox's service worker, so the browser can load modified streaming modules. This reduces protection against unwanted scripts on those pages. The Tampermonkey script leaves the policy intact.
 
-1. Extract `better-xcloud-extension.zip` from a [fork release](https://github.com/jonyee/better-xcloud/releases) that includes it. To build from source instead, run `bun install --frozen-lockfile` and `bun build.ts --version 6.7.14.2 --variant full --extension`. Use the resulting `dist/extension` folder.
+1. Extract `better-xcloud-extension.zip` from a [fork release](https://github.com/jonyee/better-xcloud/releases) that includes it. To build from source instead, run `bun install --frozen-lockfile` and `bun build.ts --version 6.7.14.5 --variant full --extension`. Use the resulting `dist/extension` folder.
 2. Disable the Better xCloud userscript in Tampermonkey to avoid running it twice.
 3. In Edge, open `edge://extensions`. In Chrome, open `chrome://extensions`. Turn on **Developer mode**, select **Load unpacked**, and select the folder containing `manifest.json`. In Firefox 128 or later, use `about:debugging` > **This Firefox** > **Load Temporary Add-on**, select `manifest.json`, and allow access to `play.xbox.com`.
 4. Reload [play.xbox.com](https://play.xbox.com) and open **Remote Play**. Choose **Target resolution** above the console list, then select your console to connect. Better xCloud saves your choice and also shows it in **Remote Play** settings.
 
-The new site doesn't yet support Better xCloud's console picker, stream menu and Guide buttons, home page section controls, or custom game card icons.
+### Quick actions on play.xbox.com
+
+During a stream, expand Xbox's **Quick actions**. Use **Better xCloud** to open settings, **Stream stats** to pin or hide the stats bar, **Reload page** to refresh the stream, or **Back to home** to leave the stream page. Better xCloud pauses its keyboard shortcuts and emulated input while you're using menus or another window.
+
+With **Quick Glance** enabled, expanding Quick actions shows the received video resolution, frame rate, bitrate, and round-trip network latency. The received resolution can differ from **Target resolution**. A dash means a measurement isn't available yet. To customize the pinned bar, open **Better xCloud** > **Stream stats**.
+
+Under **Advanced** > **Patch diagnostics**, **Loaded** means the modified Xbox module ran. Some modules load only when you start streaming. **Missing** means Better xCloud couldn't apply a patch to this version of the site. The Tampermonkey script doesn't apply module patches on the new site.
+
+The new site doesn't yet support Better xCloud's console picker, Guide buttons, home page section controls, or custom game card icons.
 
 ### Tampermonkey
 

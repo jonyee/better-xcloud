@@ -2,17 +2,23 @@ import { BxEvent } from "@utils/bx-event";
 import { LoadingScreen } from "@modules/loading-screen";
 import { BxEventBus } from "./bx-event-bus";
 import { NavigationDialogManager } from "@/modules/ui/dialog/navigation-dialog";
+import { IS_PLAY_XBOX_COM, isStreamPage } from "./site";
 
 export function patchHistoryMethod(type: 'pushState' | 'replaceState') {
     const orig = window.history[type];
 
-    return function(...args: any[]) {
-        BxEvent.dispatch(window, BxEvent.POPSTATE, {
-            arguments: args,
-        });
+    return function(this: History, ...args: Parameters<History['pushState']>) {
+        const currentPath = window.location.pathname;
+        const inStream = IS_PLAY_XBOX_COM && isStreamPage(currentPath);
+        if (!inStream) {
+            BxEvent.dispatch(window, BxEvent.POPSTATE, { arguments: args });
+        }
 
-        // @ts-ignore
-        return orig.apply(this, arguments);
+        orig.apply(this, args);
+        // Menu changes can replace history state without leaving the stream.
+        if (inStream && window.location.pathname !== currentPath) {
+            BxEvent.dispatch(window, BxEvent.POPSTATE, { arguments: args });
+        }
     };
 };
 

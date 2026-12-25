@@ -100,7 +100,7 @@ export class StreamStatsCollector {
             current: -1,
             grades: [40, 75, 100],
             toString() {
-                return this.current === -1 ? '???' : this.current.toString().padStart(3);
+                return this.current === -1 ? '---' : `${Math.round(this.current)} ms`;
             },
         },
 
@@ -115,22 +115,25 @@ export class StreamStatsCollector {
         [StreamStat.RESOLUTION]: {
             current: '',
             toString() {
-                return this.current;
+                return this.current || '---';
             },
         },
 
         [StreamStat.FPS]: {
-            current: 0,
+            current: -1,
             toString() {
+                if (this.current < 0) {
+                    return '---';
+                }
                 const maxFps = getStreamPref(StreamPref.VIDEO_MAX_FPS);
                 return maxFps < 60 ? `${maxFps}/${this.current}`.padStart(5) : this.current.toString();
             },
         },
 
         [StreamStat.BITRATE]: {
-            current: 0,
+            current: -1,
             toString() {
-                return `${this.current.toFixed(1)} Mbps`.padStart(9);
+                return this.current < 0 ? '---' : `${this.current.toFixed(1)} Mbps`.padStart(9);
             },
         },
 
@@ -212,43 +215,36 @@ export class StreamStatsCollector {
     };
 
     private lastVideoStat?: RTCInboundRtpStreamStats | null;
-    private selectedCandidatePairId: string | null | undefined = null;
 
     private constructor() {
         BxLogger.info(this.LOG_TAG, 'constructor()');
     }
 
     async collect() {
-        const stats = await STATES.currentStream.peerConnection?.getStats();
-        if (!stats) {
+        const connection = STATES.currentStream.peerConnection;
+        const stats = await connection?.getStats();
+        if (!stats || connection !== STATES.currentStream.peerConnection) {
             return;
         }
 
-        // Find selected candidate
-        if (!this.selectedCandidatePairId) {
-            let found = false;
-            stats.forEach(stat => {
-                if (found || stat.type !== 'transport') {
-                    return;
-                }
-
-                stat = (stat as unknown as RTCTransportStats);
-                if (stat.iceState === 'connected' && stat.selectedCandidatePairId) {
-                    this.selectedCandidatePairId = (stat as unknown as RTCTransportStats).selectedCandidatePairId;
-                    found = true;
-                }
-            });
-        }
+        // The selected network path can change without a new stream.
+        let selectedPairId: string | undefined;
+        stats.forEach(stat => {
+            if (stat.type === 'transport' && stat.selectedCandidatePairId) {
+                selectedPairId = stat.selectedCandidatePairId;
+            }
+        });
+        this.currentStats[StreamStat.PING].current = -1;
 
         stats.forEach(stat => {
             if (stat.type === 'inbound-rtp' && stat.kind === 'video') {
                 // Resolution
                 const resolution = this.currentStats[StreamStat.RESOLUTION];
-                resolution.current = stat.frameWidth + 'x' + stat.frameHeight;
+                resolution.current = stat.frameWidth && stat.frameHeight ? `${stat.frameWidth}x${stat.frameHeight}` : '';
 
                 // FPS
                 const fps = this.currentStats[StreamStat.FPS];
-                fps.current = stat.framesPerSecond || 0;
+                fps.current = stat.framesPerSecond ?? -1;
 
                 // Packets Lost
                 // packetsLost can be negative, but we don't care about that
@@ -261,12 +257,17 @@ export class StreamStatsCollector {
                 fl.dropped = stat.framesDropped;
                 fl.received = stat.framesReceived;
 
-                if (!this.lastVideoStat) {
+                if (!this.lastVideoStat || this.lastVideoStat.id !== stat.id) {
                     this.lastVideoStat = stat;
+                    this.currentStats[StreamStat.BITRATE].current = -1;
                     return;
                 }
 
                 const lastStat = this.lastVideoStat;
+                const timeDiff = stat.timestamp - lastStat.timestamp;
+                if (timeDiff <= 0) {
+                    return;
+                }
 
                 // Jitter
                 const jit = this.currentStats[StreamStat.JITTER];
@@ -278,8 +279,8 @@ export class StreamStatsCollector {
 
                 // Bitrate
                 const btr = this.currentStats[StreamStat.BITRATE];
-                const timeDiff = stat.timestamp - lastStat.timestamp;
-                btr.current = 8 * (stat.bytesReceived - lastStat.bytesReceived!) / timeDiff / 1000;
+                const bytes = stat.bytesReceived - lastStat.bytesReceived!;
+                btr.current = bytes >= 0 ? 8 * bytes / timeDiff / 1000 : -1;
 
                 // Decode time
                 const dt = this.currentStats[StreamStat.DECODE_TIME];
@@ -288,10 +289,10 @@ export class StreamStatsCollector {
                 dt.current = dt.total / framesDecodedDiff * 1000;
 
                 this.lastVideoStat = stat;
-            } else if (this.selectedCandidatePairId && stat.type === 'candidate-pair' && stat.id === this.selectedCandidatePairId) {
+            } else if (selectedPairId && stat.type === 'candidate-pair' && stat.id === selectedPairId) {
                 // Round Trip Time
                 const ping = this.currentStats[StreamStat.PING];
-                ping.current = stat.currentRoundTripTime ? stat.currentRoundTripTime * 1000 : -1;
+                ping.current = typeof stat.currentRoundTripTime === 'number' ? stat.currentRoundTripTime * 1000 : -1;
 
                 // Download
                 const dl = this.currentStats[StreamStat.DOWNLOAD];
@@ -329,6 +330,11 @@ export class StreamStatsCollector {
     }
 
     reset() {
+        this.lastVideoStat = null;
+        this.currentStats[StreamStat.BITRATE].current = -1;
+        this.currentStats[StreamStat.RESOLUTION].current = '';
+        this.currentStats[StreamStat.FPS].current = -1;
+        this.currentStats[StreamStat.PING].current = -1;
         const playTime = this.currentStats[StreamStat.PLAYTIME];
         playTime.seconds = 0;
         playTime.startTime = +new Date;

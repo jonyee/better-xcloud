@@ -21,6 +21,7 @@ import { StreamSettings } from "@/utils/stream-settings";
 import { ShortcutAction } from "@/enums/shortcut-actions";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { generateVirtualControllerMapping, toXcloudGamepadKey } from "@/utils/gamepad";
+import { IS_PLAY_XBOX_COM } from "@/utils/site";
 
 const PointerToMouseButton = {
     1: 0,
@@ -29,6 +30,10 @@ const PointerToMouseButton = {
 }
 
 export const VIRTUAL_GAMEPAD_ID = 'Better xCloud Virtual Controller';
+
+function isMenuHandlingInput() {
+    return IS_PLAY_XBOX_COM && window.BX_STREAM_SETTINGS.xCloudPollingMode !== 'none';
+}
 
 class WebSocketMouseDataProvider extends MouseDataProvider {
     private pointerClient: PointerClient | undefined
@@ -85,6 +90,9 @@ class PointerLockMouseDataProvider extends MouseDataProvider {
     }
 
     private onMouseEvent = (e: MouseEvent) => {
+        if (isMenuHandlingInput()) {
+            return;
+        }
         e.preventDefault();
 
         const data: MkbMouseClick = {
@@ -276,6 +284,9 @@ export class EmulatedMkbHandler extends MkbHandler {
     }
 
     private onKeyboardEvent = (e: KeyboardEvent) => {
+        if (isMenuHandlingInput()) {
+            return;
+        }
         const isKeyDown = e.type === 'keydown';
 
         // Hijack the Esc button
@@ -331,6 +342,9 @@ export class EmulatedMkbHandler extends MkbHandler {
     }
 
     handleMouseClick(data: MkbMouseClick) {
+        if (isMenuHandlingInput()) {
+            return;
+        }
         let mouseButton;
         if (typeof data.mouseButton !== 'undefined') {
             mouseButton = data.mouseButton;
@@ -356,7 +370,7 @@ export class EmulatedMkbHandler extends MkbHandler {
 
     handleMouseMove(data: MkbMouseMove) {
         const preset = this.PRESET;
-        if (!preset) {
+        if (!preset || isMenuHandlingInput()) {
             return;
         }
 
@@ -389,6 +403,9 @@ export class EmulatedMkbHandler extends MkbHandler {
     }
 
     handleMouseWheel(data: MkbMouseWheel): boolean {
+        if (isMenuHandlingInput()) {
+            return false;
+        }
         let code = '';
         if (data.vertical < 0) {
             code = WheelCode.SCROLL_UP;
@@ -464,6 +481,16 @@ export class EmulatedMkbHandler extends MkbHandler {
 
     private onPollingModeChanged = (e: Event) => {
         const move = window.BX_STREAM_SETTINGS.xCloudPollingMode !== 'none';
+        if (IS_PLAY_XBOX_COM && move && this.isPolling) {
+            // Key-up events can go to the menu instead of the game.
+            this.detectMouseStoppedTimeoutId && clearTimeout(this.detectMouseStoppedTimeoutId);
+            this.wheelStoppedTimeoutId && clearTimeout(this.wheelStoppedTimeoutId);
+            this.escKeyDownTime = -1;
+            this.LEFT_STICK_X.length = this.LEFT_STICK_Y.length = 0;
+            this.RIGHT_STICK_X.length = this.RIGHT_STICK_Y.length = 0;
+            this.resetXcloudGamepads();
+            window.BX_EXPOSED.inputChannel?.sendGamepadInput(performance.now(), [this.xCloudGamepad]);
+        }
         this.popup.moveOffscreen(move);
     }
 

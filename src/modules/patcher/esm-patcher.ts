@@ -1,5 +1,6 @@
 import { AppInterface, SCRIPT_VERSION, STATES } from "@utils/global";
 import { BxLogger } from "@utils/bx-logger";
+import { BxEventBus } from "@utils/bx-event-bus";
 import { renderString } from "@utils/utils";
 import { GlobalPref, StorageKey } from "@/enums/pref-keys";
 import { getGlobalPref } from "@/utils/pref-utils";
@@ -22,6 +23,16 @@ const LOG_TAG = 'EsmPatcher';
 
 // play.xbox.com versions of the patches in PATCHES
 const ESM_PATCHES = {
+    esmBroadcastPollingMode(str: string) {
+        const setter = /\bsetPollingMode:([\w$]+)=>\{/;
+        if (!setter.test(str)) {
+            return false;
+        }
+
+        return str.replace(setter, (match, mode) =>
+            `${match}window.BxEventBus.Stream.emit("ui.pollingMode.changed",{mode:${mode}});`);
+    },
+
     // Expose the input channel (both protocol versions extend the same base class)
     esmExposeInputChannel(str: string) {
         const match = /[{;]constructor\((\w+),(\w+),(\w+)\)\{this\.dataChannel=\1,this\.element=\2,/.exec(str);
@@ -228,7 +239,7 @@ function buildTargets(): EsmTarget[] {
     const targets: Array<{ stem: string, discoverFrom?: string, patches: Array<AnyPatchName | false> }> = [
         {
             stem: 'shared-cone',
-            patches: ['exposeReactCreateComponent'],
+            patches: ['exposeReactCreateComponent', 'esmBroadcastPollingMode'],
         },
         {
             stem: 'CapabilitiesSystem',
@@ -289,6 +300,8 @@ function buildTargets(): EsmTarget[] {
 
 export class EsmPatcher {
     static status: { applied: AnyPatchName[], missing: AnyPatchName[], durationMs: number } | null = null;
+    static readonly loaded = new Set<string>();
+    static failure?: 'disabled' | 'failed';
 
     private static readonly CHUNK_REGEX = /(?:["'`]|\/|\.\/)([\w.\-]+?)-([\w\-]{8})\.js/g;
     private static readonly MANIFEST_REGEX = /\/assets\/manifest-[\w\-]+\.js/;
@@ -314,8 +327,15 @@ export class EsmPatcher {
         }
 
         try {
+            BxEventBus.Script.on('patches.loaded', ({ patches }) => {
+                for (const patch of patches) {
+                    EsmPatcher.loaded.add(patch);
+                }
+            });
             EsmPatcher.run();
         } catch (e) {
+            EsmPatcher.failure = 'failed';
+            EsmPatcher.status = null;
             BxLogger.error(LOG_TAG, 'Failed to patch', e);
         }
     }
@@ -431,6 +451,7 @@ export class EsmPatcher {
 
         // An empty string means the version of the website is unknown
         if (disabledManifest !== null && disabledManifest === (manifest || '')) {
+            EsmPatcher.failure = 'disabled';
             BxLogger.warning(LOG_TAG, 'Patching is disabled for this version of the website');
             return;
         }
@@ -475,7 +496,9 @@ export class EsmPatcher {
             appliedPatches.push(...chunkPatches);
             matchedEntries.push([stem, url]);
 
-            const blob = new Blob([EsmPatcher.rewriteChunk(text, url)], { type: 'text/javascript' });
+            // Lazy stream modules may not execute until the first game starts.
+            const notify = `\n;window.BxEventBus.Script.emit("patches.loaded",{patches:${JSON.stringify(chunkPatches)}});`;
+            const blob = new Blob([EsmPatcher.rewriteChunk(text, url), notify], { type: 'text/javascript' });
             imports[url] = URL.createObjectURL(blob);
             BxLogger.info(LOG_TAG, `✅ [${stem}] ${chunkPatches.join(', ')}`);
         }
@@ -528,6 +551,8 @@ export class EsmPatcher {
             }
             handled = true;
 
+            EsmPatcher.failure = 'failed';
+            EsmPatcher.status = null;
             BxLogger.error(LOG_TAG, 'Patched chunk is broken, disabling patches', error);
             window.localStorage.setItem(StorageKey.ESM_PATCHES_DISABLED, manifest || '');
             window.localStorage.removeItem(StorageKey.ESM_PATCHES_CACHE);

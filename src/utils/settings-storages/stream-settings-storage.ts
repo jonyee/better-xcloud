@@ -14,6 +14,7 @@ import { ControllerCustomizationDefaultPresetId } from "../local-db/controller-c
 import { ControllerShortcutDefaultId } from "../local-db/controller-shortcuts-table";
 import { BxEventBus } from "../bx-event-bus";
 import { WebGPUPlayer } from "@/modules/player/webgpu/webgpu-player";
+import { IS_PLAY_XBOX_COM } from "../site";
 
 
 export class StreamSettingsStorage extends BaseSettingsStorage<StreamPref> {
@@ -310,7 +311,7 @@ export class StreamSettingsStorage extends BaseSettingsStorage<StreamPref> {
 
         [StreamPref.STATS_ITEMS]: {
             label: t('stats'),
-            default: [StreamStat.PING, StreamStat.FPS, StreamStat.BITRATE, StreamStat.DECODE_TIME, StreamStat.PACKETS_LOST, StreamStat.FRAMES_LOST],
+            default: [StreamStat.PING, ...(IS_PLAY_XBOX_COM ? [StreamStat.RESOLUTION] : []), StreamStat.FPS, StreamStat.BITRATE, StreamStat.DECODE_TIME, StreamStat.PACKETS_LOST, StreamStat.FRAMES_LOST],
             multipleOptions: {
                 [StreamStat.CLOCK]: t('clock'),
                 [StreamStat.PLAYTIME]: t('playtime'),

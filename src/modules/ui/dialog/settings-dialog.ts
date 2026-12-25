@@ -28,7 +28,7 @@ import { MkbExtraSettings } from "./settings/mkb-extra";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { getGlobalPref, getPrefInfo, getStreamPref, isStreamPref, setGlobalPref, STORAGE } from "@/utils/pref-utils";
 import { SettingsManager } from "@/modules/settings-manager";
-import { IS_PLAY_XBOX_COM } from "@/utils/site";
+import { IS_PLAY_XBOX_COM, IS_PLAY_XBOX_USERSCRIPT } from "@/utils/site";
 import { EsmPatcher } from "@/modules/patcher/esm-patcher";
 import { createRemotePlayResolutionSelect } from "../remote-play-resolution";
 
@@ -340,6 +340,7 @@ export class SettingsDialog extends NavigationDialog {
         group: 'advanced',
         label: t('advanced'),
         items: [
+            IS_PLAY_XBOX_COM && ($parent => this.renderPatchDiagnostics($parent)),
             {
                 pref: GlobalPref.USER_AGENT_PROFILE,
                 multiLines: true,
@@ -760,6 +761,44 @@ export class SettingsDialog extends NavigationDialog {
         e.preventDefault();
         const $elm = e.target;
         $elm instanceof HTMLElement && this.resetHighlightedSetting($elm);
+    }
+
+    private renderPatchDiagnostics($parent: HTMLElement) {
+        const $summary = CE('summary', { class: 'bx-focusable' });
+        const $body = CE('div');
+        const $panel = CE('details', { class: 'bx-patch-diagnostics' }, $summary, $body);
+        const render = () => {
+            const { status, failure, loaded } = EsmPatcher;
+            $body.replaceChildren();
+            $summary.textContent = t('patch-diagnostics');
+            if (!status) {
+                $body.textContent = IS_PLAY_XBOX_USERSCRIPT ? t('play-xbox-com-patching-unavailable')
+                    : failure === 'disabled' ? t('patches-disabled')
+                    : failure === 'failed' ? t('patches-failed') : t('patches-unavailable');
+                return;
+            }
+
+            const active = status.applied.filter(name => loaded.has(name));
+            const pending = status.applied.filter(name => !loaded.has(name));
+            const missing = status.missing;
+            $summary.textContent += ` · ${active.length}/${status.applied.length + missing.length} ${t('patches-loaded')}`;
+            if (missing.length) {
+                $summary.textContent += ` · ${missing.length} ${t('patches-missing')}`;
+            }
+            for (const [label, names] of [
+                [t('patches-missing'), missing],
+                [t('patches-pending'), pending],
+                [t('patches-loaded'), active],
+            ] as const) {
+                if (names.length) {
+                    $body.append(CE('strong', false, label), CE('code', false, names.join(', ')));
+                }
+            }
+        };
+        render();
+        BxEventBus.Script.on('patches.loaded', render);
+        $panel.addEventListener('toggle', render);
+        $parent.appendChild($panel);
     }
 
     private renderServerSetting(setting: SettingTabSectionItem): HTMLElement {

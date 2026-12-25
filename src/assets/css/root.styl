@@ -179,6 +179,21 @@ button_color(name, normal, hover, active, disabled)
     backdrop-filter: blur(4px) brightness(1.5);
 }
 
+.bx-navigation-dialog select:enabled,
+.bx-select select:enabled,
+select.bx-select:enabled {
+    color-scheme: light;
+
+    &, optgroup:enabled, option:enabled:not(:checked) {
+        color: #1a1b1e;
+        background-color: #fff;
+    }
+
+    &[multiple] option:checked {
+        color: #fff;
+    }
+}
+
 select[multiple], select[multiple]:focus {
     overflow: auto;
     border: none;

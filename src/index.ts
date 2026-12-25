@@ -46,6 +46,7 @@ import { SettingsManager } from "./modules/settings-manager";
 import { Toast } from "./utils/toast";
 import { WebGPUPlayer } from "./modules/player/webgpu/webgpu-player";
 import { StreamUiHandler } from "./modules/stream/stream-ui";
+import { setupPlayXboxStreamUi } from "./modules/stream/play-xbox-stream-ui";
 import { TrueAchievements } from "./utils/true-achievements";
 import { localRedirect } from "./modules/ui/ui";
 import { handleDeepLink } from "./utils/deep-link";
@@ -473,6 +474,10 @@ function main() {
     StreamStatsCollector.setupEvents();
     StreamBadges.setupEvents();
     StreamStats.setupEvents();
+
+    if (IS_PLAY_XBOX_COM && isFullVersion()) {
+        setupPlayXboxStreamUi();
+    }
 
     if (isFullVersion()) {
         WebGPUPlayer.prepare();

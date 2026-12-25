@@ -9,6 +9,7 @@ import type { SettingDefinition } from "@/types/setting-definition";
 import { BxEventBus } from "./bx-event-bus";
 import { getGlobalPref, getGlobalPrefDefinition, getStreamPref } from "@/utils/pref-utils";
 import type { StreamPlayerOptions } from "@/types/stream";
+import { IS_PLAY_XBOX_COM } from "./site";
 
 export function patchVideoApi() {
     const PREF_SKIP_SPLASH_VIDEO = getGlobalPref(GlobalPref.UI_SKIP_SPLASH_VIDEO);
@@ -41,6 +42,16 @@ export function patchVideoApi() {
         })
     }
 
+    if (IS_PLAY_XBOX_COM) {
+        // Xbox can start the video with autoplay, without calling play() first.
+        document.addEventListener('playing', e => {
+            const $video = e.target;
+            if ($video instanceof HTMLVideoElement && $video.matches('#game-stream [data-testid="media-container"] > video') && !STATES.isPlaying) {
+                showFunc.call($video);
+            }
+        }, true);
+    }
+
     const nativePlay = HTMLMediaElement.prototype.play;
     (HTMLMediaElement.prototype as any).nativePlay = nativePlay;
     HTMLMediaElement.prototype.play = function() {
@@ -58,7 +69,7 @@ export function patchVideoApi() {
 
         const $parent = this.parentElement;
         // Video tag is stream player
-        if (!this.src && $parent?.dataset.testid === 'media-container') {
+        if (!IS_PLAY_XBOX_COM && !this.src && $parent?.dataset.testid === 'media-container') {
             this.addEventListener('loadedmetadata', showFunc, { once: true });
         }
 
