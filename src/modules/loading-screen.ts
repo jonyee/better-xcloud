@@ -6,6 +6,7 @@ import { GlobalPref } from "@/enums/pref-keys";
 import { getGlobalPref } from "@/utils/pref-utils";
 import { compressCss } from "@macros/build" with { type: "macro" };
 import { LoadingScreenRocket } from "@/enums/pref-values";
+import { appendToDocumentRoot } from "@/utils/site";
 
 export class LoadingScreen {
     private static $bgStyle: HTMLElement;
@@ -31,7 +32,7 @@ export class LoadingScreen {
 
         if (!LoadingScreen.$bgStyle) {
             const $bgStyle = CE('style');
-            document.documentElement.appendChild($bgStyle);
+            appendToDocumentRoot($bgStyle);
             LoadingScreen.$bgStyle = $bgStyle;
         }
 
@@ -125,7 +126,7 @@ export class LoadingScreen {
                 $countDown = CE('span', {}),
             );
 
-            document.documentElement.appendChild($waitTimeBox);
+            appendToDocumentRoot($waitTimeBox);
             LoadingScreen.$waitTimeBox = $waitTimeBox;
         } else {
             $waitTimeBox.classList.remove('bx-gone');

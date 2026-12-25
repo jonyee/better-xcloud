@@ -20,14 +20,19 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun x tsc --noEmit
-      - name: Build and verify the full userscript and update metadata
+      - name: Build and verify the userscript and browser extension
         run: |
           version="${GITHUB_REF_NAME#v}"
-          bun build.ts --version "$version" --variant full --meta
+          bun build.ts --version "$version" --variant full --meta --extension
           node --check dist/better-xcloud.user.js
           for file in dist/better-xcloud.user.js dist/better-xcloud.meta.js; do
             grep -Fx "// @version      $version" "$file"
           done
+          cd dist/extension
+          node --check better-xcloud.user.js
+          grep -Fx "// @version      $version" better-xcloud.user.js
+          jq -e --arg version "$version" '.version == $version' manifest.json
+          zip -q -MM ../better-xcloud-extension.zip manifest.json rules.json icon.png better-xcloud.user.js
       - name: Check the optional play.xbox.com opt-out script
         run: node --check scripts/opt-out-play-xbox-com.user.js
       - name: Publish release
@@ -36,5 +41,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Better xCloud (jonyee) $GITHUB_REF_NAME" \
-            --notes "Install better-xcloud.user.js in Tampermonkey. If Xbox redirects you to play.xbox.com, also install opt-out-play-xbox-com.user.js. The .meta.js file is for automatic update checks." \
-            dist/better-xcloud.user.js dist/better-xcloud.meta.js scripts/opt-out-play-xbox-com.user.js
+            --notes "Choose better-xcloud.user.js for Tampermonkey or better-xcloud-extension.zip for the optional extension. The extension removes the Content Security Policy on play.xbox.com HTML pages to enable streaming patches. Disable the opt-out script to use the new site." \
+            dist/better-xcloud.user.js dist/better-xcloud.meta.js dist/better-xcloud-extension.zip scripts/opt-out-play-xbox-com.user.js

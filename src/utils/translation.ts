@@ -2,6 +2,7 @@ import { StorageKey } from "@/enums/pref-keys";
 import { NATIVE_FETCH } from "./bx-flags";
 import { BxLogger } from "./bx-logger";
 import { GhPagesUtils } from "./gh-pages";
+import { IS_PLAY_XBOX_USERSCRIPT } from "./site";
 
 export const SUPPORTED_LANGUAGES = {
     'en-US': 'English (US)',
@@ -229,6 +230,7 @@ const Texts = {
     "opacity": "Opacity",
     "other": "Other",
     "performance": "Performance",
+    "play-xbox-com-patching-unavailable": "Some features are unavailable on play.xbox.com. Use the Better xCloud browser extension.",
     "playing": "Playing",
     "playtime": "Playtime",
     "poland": "Poland",
@@ -537,6 +539,10 @@ export class Translations {
     }
 
     static async downloadTranslations(locale: string) {
+        if (IS_PLAY_XBOX_USERSCRIPT) {
+            return false;
+        }
+
         try {
             const resp = await NATIVE_FETCH(GhPagesUtils.getUrl(`translations/${locale}.json`));
             const translations = await resp.json();
@@ -549,7 +555,7 @@ export class Translations {
             }
             return true;
         } catch (e) {
-            debugger;
+            BxLogger.error('Translations', 'Failed to download translations', e);
         }
 
         return false;
@@ -561,7 +567,7 @@ export class Translations {
             .then(translations => {
                 window.localStorage.setItem(Translations.KEY_TRANSLATIONS, JSON.stringify(translations));
                 Translations.foreignTranslations = translations;
-            });
+            }).catch(error => BxLogger.error('Translations', 'Failed to refresh translations', error));
     }
 
     static switchLocale(locale: string) {

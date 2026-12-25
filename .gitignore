@@ -174,3 +174,7 @@ out
 
 # Finder (MacOS) folder config
 .DS_Store
+
+# Browser extension build output
+dist/extension/
+dist/better-xcloud-extension.zip

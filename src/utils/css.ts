@@ -4,6 +4,7 @@ import { BlockFeature, UiSection, UiTheme } from "@/enums/pref-values";
 import { GlobalPref } from "@/enums/pref-keys";
 import { getGlobalPref } from "./pref-utils";
 import { containsAll } from "./utils";
+import { IS_PLAY_XBOX_COM, onDocumentHydrated } from "./site";
 
 
 export function addCss() {
@@ -206,6 +207,14 @@ body::-webkit-scrollbar {
     }
 
     const $style = CE('style', false, css);
+    if (IS_PLAY_XBOX_COM && 'adoptedStyleSheets' in document) {
+        // Don't add a <style> element before React hydrates the document
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        return;
+    }
+
     document.documentElement.appendChild($style);
 }
 
@@ -219,5 +228,5 @@ export function preloadFonts() {
             crossorigin: '',
         });
 
-    document.querySelector('head')?.appendChild($link);
+    onDocumentHydrated(() => document.querySelector('head')?.appendChild($link));
 }

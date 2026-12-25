@@ -13,6 +13,7 @@ import { ESLint } from "eslint";
 
 enum BuildTarget {
     ALL = 'all',
+    EXTENSION = 'extension',
     ANDROID_APP = 'android-app',
     MOBILE = 'mobile',
     WEBOS = 'webos',
@@ -191,14 +192,81 @@ async function buildPatches() {
     }));
 }
 
+async function buildExtension(outDir: string, scriptName: string, version: string) {
+    // Extension versions only accept numbers, e.g. "6.7.14-beta" => "6.7.14"
+    const numericVersion = version.replace(/[^\d.].*$/, '').replace(/\.$/, '');
+
+    const manifest = {
+        manifest_version: 3,
+        name: 'Better xCloud',
+        version: numericVersion,
+        version_name: version,
+        description: 'Improve Xbox Cloud Gaming (xCloud) experience',
+        homepage_url: 'https://github.com/jonyee/better-xcloud',
+        icons: {
+            128: 'icon.png',
+        },
+        permissions: ['declarativeNetRequest'],
+        host_permissions: ['https://play.xbox.com/*'],
+        declarative_net_request: {
+            rule_resources: [{
+                id: 'relax_csp',
+                enabled: true,
+                path: 'rules.json',
+            }],
+        },
+        content_scripts: [{
+            matches: [
+                'https://play.xbox.com/*',
+                'https://www.xbox.com/*/play*',
+                'https://www.xbox.com/*/auth/msa?*loggedIn*',
+            ],
+            exclude_matches: ['https://www.xbox.com/*/xbox-game-pass/play-day-one'],
+            js: [scriptName],
+            run_at: 'document_start',
+            world: 'MAIN',
+        }],
+        browser_specific_settings: {
+            gecko: {
+                id: 'better-xcloud@jonyee',
+                strict_min_version: '128.0',
+            },
+        },
+    };
+
+    // play.xbox.com loads its code as ES modules. Better xCloud patches them by
+    // serving modified copies from blob: URLs, which the site's CSP doesn't allow.
+    const rules = [{
+        id: 1,
+        priority: 1,
+        action: {
+            type: 'modifyHeaders',
+            responseHeaders: [
+                { header: 'content-security-policy', operation: 'remove' },
+            ],
+        },
+        condition: {
+            urlFilter: '|https://play.xbox.com/',
+            // Xbox's service worker fetches the document itself on subsequent visits.
+            resourceTypes: ['main_frame', 'xmlhttprequest'],
+            responseHeaders: [{ header: 'content-type', values: ['text/html*'] }],
+        },
+    }];
+
+    await Bun.write(`${outDir}/manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
+    await Bun.write(`${outDir}/rules.json`, JSON.stringify(rules, null, 2) + '\n');
+    await Bun.write(`${outDir}/icon.png`, Bun.file('./resources/logos/better-xcloud.png'));
+}
+
 async function build(target: BuildTarget, params: { version: string, variant: BuildVariant, pretty: boolean, meta: boolean }, config: any={}) {
     const { version, variant, pretty, meta } = params;
+    const extension = target === BuildTarget.EXTENSION;
 
     console.log('-- Target:', target);
     const startTime = performance.now();
 
     let outputScriptName = 'better-xcloud';
-    if (target !== BuildTarget.ALL) {
+    if (target !== BuildTarget.ALL && !extension) {
         outputScriptName += `.${target}`;
     }
 
@@ -213,9 +281,7 @@ async function build(target: BuildTarget, params: { version: string, variant: Bu
     outputScriptName += '.user.js';
     outputMetaName += '.meta.js';
 
-    const outDir = './dist';
-
-    await buildPatches();
+    const outDir = extension ? './dist/extension' : './dist';
 
     let output = await Bun.build({
         entrypoints: ['src/index.ts'],
@@ -253,8 +319,13 @@ async function build(target: BuildTarget, params: { version: string, variant: Bu
     await Bun.write(path, scriptHeader + result);
 
     // Create meta file (don't build if it's beta version)
-    if (meta && !version.includes('beta') && variant === 'full') {
+    if (!extension && meta && !version.includes('beta') && variant === 'full') {
         await Bun.write(outDir + '/' + outputMetaName, txtMetaHeader.replace('[[VERSION]]', version));
+    }
+
+    // Create browser extension
+    if (extension) {
+        await buildExtension(outDir, outputScriptName, version);
     }
 
     // Check with ESLint
@@ -296,6 +367,11 @@ const { values, positionals } = parseArgs({
             type: 'boolean',
             default: false,
         },
+
+        extension: {
+            type: 'boolean',
+            default: false,
+        },
     },
     strict: true,
     allowPositionals: true,
@@ -305,6 +381,7 @@ const { values, positionals } = parseArgs({
         variant: BuildVariant,
         pretty: boolean,
         meta: boolean,
+        extension: boolean,
     },
     positionals: string[],
 };
@@ -322,8 +399,12 @@ if (values['variant'] !== 'full' && values['variant'] !== 'lite') {
 async function main() {
     const config = {};
     console.log(`Building: VERSION=${values['version']}, VARIANT=${values['variant']}`);
+    await buildPatches();
     for (const target of buildTargets) {
         await build(target, values, config);
+    }
+    if (values.extension && values.variant === 'full') {
+        await build(BuildTarget.EXTENSION, values, config);
     }
 
     console.log('')

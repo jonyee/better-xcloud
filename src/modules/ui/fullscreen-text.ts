@@ -1,5 +1,6 @@
 import { BxLogger } from "@/utils/bx-logger";
 import { CE } from "@/utils/html";
+import { appendToDocumentRoot } from "@/utils/site";
 
 export class FullscreenText {
     private static instance: FullscreenText;
@@ -14,7 +15,7 @@ export class FullscreenText {
             class: 'bx-fullscreen-text bx-gone',
         });
 
-        document.documentElement.appendChild(this.$text);
+        appendToDocumentRoot(this.$text);
     }
 
     show(msg: string) {

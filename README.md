@@ -9,7 +9,7 @@
     <a href="https://github.com/redphx/better-xcloud/stargazers"><img src="https://img.shields.io/github/stars/redphx/better-xcloud?color=%23cca400" alt="Total stars" /></a>
 </div>
 
-### Improve Xbox Cloud Gaming (xCloud) experience on [xbox.com/play](https://www.xbox.com/play). It also allows you to use Remote Play on the xCloud website.  
+Better xCloud adds streaming controls and Remote Play settings to [xbox.com/play](https://www.xbox.com/play). Support for [play.xbox.com](https://play.xbox.com) is experimental.
 
 > [!WARNING]
 > I only provide Better xCloud on the official repos. Don't download it from anywhere else  
@@ -34,13 +34,30 @@ This script makes me spend more time with xCloud, and I hope the same thing happ
 If you like this project please give it a 🌟. Thank you 🙏.
 
 ## How to install
-**[Install Better xCloud (jonyee fork)](https://github.com/jonyee/better-xcloud/releases/latest/download/better-xcloud.user.js)** in Tampermonkey, then reload [Xbox Cloud Gaming](https://www.xbox.com/play).
+
+Choose either the Tampermonkey script or the browser extension. To use `play.xbox.com`, disable **Opt-out play.xbox.com** in Tampermonkey.
+
+### Browser extension for play.xbox.com
+
+The optional extension enables streaming features such as Remote Play resolution selection. It also works on `www.xbox.com/play`.
+
+> [!WARNING]
+> The extension removes the Content Security Policy from `https://play.xbox.com/` HTML pages, including those fetched by Xbox's service worker, so the browser can load modified streaming modules. This reduces protection against unwanted scripts on those pages. The Tampermonkey script leaves the policy intact.
+
+1. Extract `better-xcloud-extension.zip` from a [fork release](https://github.com/jonyee/better-xcloud/releases) that includes it. To build from source instead, run `bun install --frozen-lockfile` and `bun build.ts --version 6.7.14.2 --variant full --extension`. Use the resulting `dist/extension` folder.
+2. Disable the Better xCloud userscript in Tampermonkey to avoid running it twice.
+3. In Edge, open `edge://extensions`. In Chrome, open `chrome://extensions`. Turn on **Developer mode**, select **Load unpacked**, and select the folder containing `manifest.json`. In Firefox 128 or later, use `about:debugging` > **This Firefox** > **Load Temporary Add-on**, select `manifest.json`, and allow access to `play.xbox.com`.
+4. Reload [play.xbox.com](https://play.xbox.com). Open Better xCloud settings and select **Remote Play** > **Target resolution** before starting a stream from Xbox's Remote Play page.
+
+The new site doesn't yet support Better xCloud's console picker, stream menu and Guide buttons, home page section controls, or custom game card icons.
+
+### Tampermonkey
+
+**[Install Better xCloud (jonyee fork)](https://github.com/jonyee/better-xcloud/releases/latest/download/better-xcloud.user.js)** in Tampermonkey, then reload Xbox Cloud Gaming. New-site support starts with the first release that includes the extension. The userscript alone can't modify the new site's streaming modules.
 
 If you installed the upstream script or a previous test build, use this link once to replace it. Enable automatic updates for Better xCloud in Tampermonkey if you previously disabled them. The new script checks this fork's [releases](https://github.com/jonyee/better-xcloud/releases), not upstream.
 
-If Xbox redirects you to `play.xbox.com`, [install the optional opt-out script](https://github.com/jonyee/better-xcloud/releases/latest/download/opt-out-play-xbox-com.user.js) in Tampermonkey and reload the page. It asks Xbox to return you to `xbox.com/play` once per tab. If Xbox sends you back to the preview, [exit the preview manually](#exit-the-preview-manually).
-
-Before connecting to your console, open **Remote Play → Target resolution** in the top bar. The **720p (HQ)** and **1440p** options are specific to Remote Play, not the main **Stream** settings. For 1440p, set your Xbox Series X|S display output to 1440p or 4K UHD.
+On the legacy site, open **Remote Play** > **Target resolution** in the top bar. On both sites, **720p (HQ)** and **1440p** are specific to Remote Play, not the main **Stream** settings. For 1440p, set your Xbox Series X|S display output to 1440p or 4K UHD.
 
 Visit the [upstream installation guide](https://better-xcloud.github.io) for other devices.
 
@@ -54,15 +71,17 @@ git tag v6.7.14.2 FETCH_HEAD
 git push fork refs/tags/v6.7.14.2
 ```
 
-[GitHub Actions](https://github.com/jonyee/better-xcloud/actions/workflows/release.yml) type-checks and builds the tagged source, then publishes `better-xcloud.user.js`, `better-xcloud.meta.js`, and `opt-out-play-xbox-com.user.js`. Both install links follow the latest release. When you change the opt-out script, bump its `@version` in `scripts/opt-out-play-xbox-com.user.js` so Tampermonkey detects the update.
+[GitHub Actions](https://github.com/jonyee/better-xcloud/actions/workflows/release.yml) type-checks and builds the tagged source, then publishes `better-xcloud.user.js`, `better-xcloud.meta.js`, `better-xcloud-extension.zip`, and `opt-out-play-xbox-com.user.js`. When you change the opt-out script, bump its `@version` in `scripts/opt-out-play-xbox-com.user.js` so Tampermonkey detects the update.
 
 ## Full documentations
 - For the full details please visit: [**better-xcloud.github.io**](https://better-xcloud.github.io)  
 - [Demo video](https://youtu.be/hyp69Jrb2sQ)
 
-## Exit the preview manually
+## Return to the legacy site
 
-Better xCloud only works on `xbox.com/play`. If the opt-out script doesn't work or you prefer not to install it, follow these steps:
+If you prefer `xbox.com/play`, [install the optional opt-out script](https://github.com/jonyee/better-xcloud/releases/latest/download/opt-out-play-xbox-com.user.js) in Tampermonkey and reload the page. Xbox may still redirect you to the new site.
+
+### Exit the preview manually
 
 1. Sign in to [play.xbox.com](https://play.xbox.com).
 2. Open your profile menu and select **Exit preview**.
@@ -70,8 +89,6 @@ Better xCloud only works on `xbox.com/play`. If the opt-out script doesn't work 
 4. If you use the Better xCloud Android app, force close it and reopen it. Clear the app cache if needed.
 
 <img height="400" alt="image" src="https://github.com/user-attachments/assets/1b66be2f-3ece-46f4-85b7-e0721e03a383" />
-
-I'm working on the newer version of Better xCloud for the new website.
 
 ⚠️ Please DO NOT report **Better xCloud**'s bugs on [/r/xcloud subreddit](https://reddit.com/r/xcloud/). Report bugs in [Issues](https://github.com/redphx/better-xcloud/issues) or [Telegram channel](https://t.me/betterxcloud) instead.
 

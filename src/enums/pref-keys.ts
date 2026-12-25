@@ -9,6 +9,8 @@ export const enum StorageKey {
     LOCALE_TRANSLATIONS = 'BetterXcloud.Locale.Translations',
     PATCHES_CACHE = 'BetterXcloud.Patches.Cache',
     PATCHES_SIGNATURE = 'BetterXcloud.Patches.Cache.Signature',
+    ESM_PATCHES_CACHE = 'BetterXcloud.EsmPatches.Cache',
+    ESM_PATCHES_DISABLED = 'BetterXcloud.EsmPatches.Disabled',
     USER_AGENT = 'BetterXcloud.UserAgent',
 
     GH_PAGES_COMMIT_HASH = 'BetterXcloud.GhPages.CommitHash',

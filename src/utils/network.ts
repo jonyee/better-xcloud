@@ -12,6 +12,7 @@ import { GlobalPref } from "@/enums/pref-keys";
 import { BlockFeature, StreamResolution } from "@/enums/pref-values";
 import { blockAllNotifications } from "./utils";
 import { getGlobalPref } from "./pref-utils";
+import { isRemotePlayStreamPage } from "./site";
 
 type RequestType = 'xcloud' | 'xhome';
 
@@ -298,7 +299,7 @@ export function interceptHttpRequests() {
         }
 
         let requestType: RequestType;
-        if (url.includes('/sessions/home') || url.includes('xhome.') || (window.location.pathname.includes('/play/consoles/launch/') && url.endsWith('/inputconfigs'))) {
+        if (url.includes('/sessions/home') || url.includes('xhome.') || (isRemotePlayStreamPage() && url.endsWith('/inputconfigs'))) {
             requestType = 'xhome';
         } else {
             requestType = 'xcloud';

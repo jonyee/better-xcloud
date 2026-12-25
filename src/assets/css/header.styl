@@ -21,3 +21,23 @@
         margin-left: 4px;
     }
 }
+
+// play.xbox.com
+.bx-play-xbox-header {
+    display: flex;
+    align-items: center;
+    margin: 0 8px;
+}
+
+.bx-play-xbox-floating {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 9999;
+    margin: 0;
+}
+
+// Hide while streaming
+html:has(#game-stream) .bx-play-xbox-floating {
+    display: none;
+}

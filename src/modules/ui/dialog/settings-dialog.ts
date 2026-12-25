@@ -28,6 +28,8 @@ import { MkbExtraSettings } from "./settings/mkb-extra";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { getGlobalPref, getPrefInfo, getStreamPref, isStreamPref, setGlobalPref, STORAGE } from "@/utils/pref-utils";
 import { SettingsManager } from "@/modules/settings-manager";
+import { IS_PLAY_XBOX_COM } from "@/utils/site";
+import { EsmPatcher } from "@/modules/patcher/esm-patcher";
 
 
 type SettingTabSectionItem = Partial<{
@@ -47,7 +49,7 @@ type SettingTabSectionItem = Partial<{
 }>
 
 type SettingTabSection = {
-    group: 'general' | 'server' | 'stream' | 'game-bar' | 'mkb' | 'touch-control' | 'loading-screen' | 'ui' | 'other' | 'advanced' | 'footer'
+    group: 'general' | 'server' | 'stream' | 'remote-play' | 'game-bar' | 'mkb' | 'touch-control' | 'loading-screen' | 'ui' | 'other' | 'advanced' | 'footer'
         | 'audio' | 'video'
         | 'device' | 'controller' | 'mkb' | 'native-mkb'
         | 'stats';
@@ -223,6 +225,24 @@ export class SettingsDialog extends NavigationDialog {
             GlobalPref.GAME_FORTNITE_FORCE_CONSOLE,
             GlobalPref.STREAM_COMBINE_SOURCES,
         ],
+    }, IS_PLAY_XBOX_COM && {
+        requiredVariants: 'full',
+        group: 'remote-play',
+        label: t('remote-play'),
+        items: [
+            {
+                pref: GlobalPref.REMOTE_PLAY_STREAM_RESOLUTION,
+                label: t('target-resolution'),
+                ...(!EsmPatcher.status?.applied.includes('esmRemotePlayResolutionAlias') && {
+                    unsupported: true,
+                    unsupportedNote: t('play-xbox-com-patching-unavailable'),
+                }),
+            },
+            {
+                pref: GlobalPref.REMOTE_PLAY_PREFER_IPV6,
+                label: t('prefer-ipv6-server'),
+            },
+        ],
     }, {
         requiredVariants: 'full',
         group: 'mkb',
@@ -237,7 +257,7 @@ export class SettingsDialog extends NavigationDialog {
 
             GlobalPref.MKB_ENABLED,
             GlobalPref.MKB_HIDE_IDLE_CURSOR,
-            GlobalPref.REMOTE_PLAY_NATIVE_MKB_MODE,
+            (!IS_PLAY_XBOX_COM || !!EsmPatcher.status?.applied.includes('esmRemotePlayNativeMkb')) && GlobalPref.REMOTE_PLAY_NATIVE_MKB_MODE,
         ],
 
         // Unsupported
@@ -623,7 +643,7 @@ export class SettingsDialog extends NavigationDialog {
 
         this.boundOnContextMenu = this.onContextMenu.bind(this);
         this.settingsManager = SettingsManager.getInstance();
-        this.renderFullSettings = STATES.supportedRegion && STATES.isSignedIn;
+        this.renderFullSettings = STATES.supportedRegion && (STATES.isSignedIn || IS_PLAY_XBOX_COM);
         this.setupDialog();
 
         this.onMountedCallbacks.push(() => {

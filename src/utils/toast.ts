@@ -1,5 +1,6 @@
 import { CE } from "@utils/html";
 import { BxLogger } from "./bx-logger";
+import { appendToDocumentRoot } from "@/utils/site";
 
 type ToastOptions = {
     instant?: boolean;
@@ -39,7 +40,7 @@ export class Toast {
             }
         });
 
-        document.documentElement.appendChild(this.$wrapper);
+        appendToDocumentRoot(this.$wrapper);
     }
 
     private show(msg: string, status?: string, options: Partial<ToastOptions> = {}) {

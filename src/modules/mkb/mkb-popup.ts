@@ -8,6 +8,7 @@ import { StreamSettings } from "@/utils/stream-settings";
 import { KeyHelper } from "./key-helper";
 import { BxEventBus } from "@/utils/bx-event-bus";
 import { BxIcon } from "@/utils/bx-icon";
+import { appendToDocumentRoot } from "@/utils/site";
 
 type MkbPopupType = 'virtual' | 'native';
 
@@ -102,7 +103,7 @@ export class MkbPopup {
             ),
         );
 
-        document.documentElement.appendChild(this.$popup);
+        appendToDocumentRoot(this.$popup);
     }
 
     reset() {

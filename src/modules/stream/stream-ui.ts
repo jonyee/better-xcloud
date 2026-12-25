@@ -5,6 +5,7 @@ import { t } from "@utils/translation.ts";
 import { StreamBadges } from "./stream-badges.ts";
 import { StreamStats } from "./stream-stats.ts";
 import { SettingsDialog } from "../ui/dialog/settings-dialog.ts";
+import { getHomeUrl } from "@/utils/site";
 
 
 export class StreamUiHandler {
@@ -117,7 +118,7 @@ export class StreamUiHandler {
 
         if (typeof $btnHome === 'undefined') {
             $btnHome = StreamUiHandler.cloneCloseButton($btnCloseHud, BxIcon.HOME, 'bx-stream-home-button', () => {
-                confirm(t('back-to-home-confirm')) && (window.location.href = window.location.href.substring(0, 31));
+                confirm(t('back-to-home-confirm')) && (window.location.href = getHomeUrl());
             });
         }
 

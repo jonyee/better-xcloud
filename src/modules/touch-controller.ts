@@ -9,6 +9,7 @@ import { getGlobalPref } from "@/utils/pref-utils";
 import { TouchControllerStyleCustom, TouchControllerStyleStandard } from "@/enums/pref-values";
 import { GhPagesUtils } from "@/utils/gh-pages";
 import { BxEventBus } from "@/utils/bx-event-bus";
+import { appendToDocumentRoot } from "@/utils/site";
 
 const LOG_TAG = 'TouchController';
 
@@ -289,7 +290,7 @@ export class TouchController {
         };
 
         const $style = document.createElement('style');
-        document.documentElement.appendChild($style);
+        appendToDocumentRoot($style);
 
         TouchController.#$style = $style;
 
